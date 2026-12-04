@@ -23,6 +23,8 @@ class QuickMenu(
     private val onSetIntegerScaling: (Boolean) -> Unit,
     private val onQuit: () -> Unit,
     private val onAchievements: (((() -> Unit)) -> Unit)? = null,
+    /** Single-screen only: the current touch-controls label and the action that flips it. */
+    private val touchControls: Pair<() -> String, () -> Unit>? = null,
 ) {
     private var ffSpeed = 2
     private var shader = initialShader
@@ -45,6 +47,7 @@ class QuickMenu(
             context.getString(R.string.tilt_label, tilt.displayName),
             context.getString(if (integerScaling) R.string.scale_label_on else R.string.scale_label_off),
         ).apply {
+            touchControls?.let { add(it.first()) }
             if (onAchievements != null) add("RetroAchievements")
             add(context.getString(R.string.quit))
         }.toTypedArray()
@@ -59,10 +62,13 @@ class QuickMenu(
                     4 -> showShaderPicker()
                     5 -> cycleTiltShift()
                     6 -> toggleIntegerScaling()
-                    else -> {
+                    else -> if (which == 7 && touchControls != null) {
+                        touchControls.second()
+                        emu.paused = false
+                    } else {
                         val extra = mutableListOf<((() -> Unit) -> Unit)>()
                         onAchievements?.let { extra += it }
-                        val action = extra.getOrNull(which - 7)
+                        val action = extra.getOrNull(which - 7 - if (touchControls != null) 1 else 0)
                         if (action == null) onQuit() else {
                             externalMenuShowing = true
                             action { externalMenuShowing = false; emu.paused = false }

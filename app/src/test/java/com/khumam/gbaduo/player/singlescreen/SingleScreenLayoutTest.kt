@@ -4,6 +4,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SingleScreenLayoutTest {
+    @Test fun hiddenControlsLetBothScreensFillTheWindowAboveOneSlimBar() {
+        for ((w, h) in listOf(1600f to 2560f, 360f to 800f, 412f to 915f, 600f to 800f, 2560f to 1600f, 800f to 360f)) {
+            for (swapped in listOf(false, true)) for (aspect in listOf(1.5f, 160f / 144f)) {
+                val inset = if (w < h) 32f else 0f
+                val normal = SingleScreenLayout.arrange(w, h, 1f, aspect, inset, swapped)
+                val layout = SingleScreenLayout.arrange(w, h, 1f, aspect, inset, swapped, fill = true)
+                assertTrue(layout.fill)
+                assertEquals(aspect, layout.game.width / layout.game.height, .001f)
+                assertTrue("$w x $h game grows", layout.game.width >= normal.game.width - .01f)
+                assertTrue("$w x $h companion grows", layout.companion.width * layout.companion.height >
+                    normal.companion.width * normal.companion.height)
+                val visible = layout.controls.filterValues { it.width > 0f }
+                assertEquals(setOf(SingleScreenLayout.Control.MENU, SingleScreenLayout.Control.SWAP), visible.keys)
+                val boxes = listOf(layout.game, layout.companion) + visible.values
+                for (r in boxes) assertTrue("$w x $h: $r", r.x >= -.01f && r.y >= inset - .01f && r.right <= w + .01f && r.bottom <= h + .01f)
+                for (i in boxes.indices) for (j in i + 1 until boxes.size) {
+                    val a = boxes[i]; val b = boxes[j]
+                    assertFalse("$w x $h: overlapping $a / $b",
+                        minOf(a.right, b.right) - maxOf(a.x, b.x) > .1f && minOf(a.bottom, b.bottom) - maxOf(a.y, b.y) > .1f)
+                }
+                if (w < h) {
+                    assertEquals(w, layout.companion.width, .01f)
+                    if (swapped) assertTrue(layout.companion.bottom <= layout.game.y) else assertTrue(layout.game.bottom <= layout.companion.y)
+                } else if (swapped) assertTrue(layout.companion.right <= layout.game.x) else assertTrue(layout.game.right <= layout.companion.x)
+            }
+        }
+        val gameOnly = SingleScreenLayout.arrange(1600f, 2560f, 1f, 1.5f, gameOnly = true, fill = true)
+        assertEquals(1600f, gameOnly.game.width, .01f)
+        assertEquals(0f, gameOnly.companion.width, 0f)
+    }
     @Test fun gameOnlyPortraitBalancesTheScreenShouldersAndThumbsAboveTheBottomUtilities() {
         for ((w, h) in listOf(360f to 800f, 412f to 915f, 408f to 997f, 320f to 480f, 600f to 800f)) {
             for (aspect in listOf(1.5f, 160f / 144f)) {

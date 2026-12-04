@@ -21,7 +21,7 @@ internal object SingleScreenLayout {
         fun next() = entries[(ordinal + 1) % entries.size]
     }
     data class Arrangement(val game: Rect, val companion: Rect, val controls: Map<Control, Rect>, val mode: Mode,
-        val logo: Rect, val gameOnly: Boolean = false, val gameArea: Rect = game)
+        val logo: Rect, val gameOnly: Boolean = false, val gameArea: Rect = game, val fill: Boolean = false)
 
     private val footerControls = listOf(Control.SWAP, Control.QUICK_SAVE, Control.SELECT, Control.MENU,
         Control.START, Control.QUICK_LOAD, Control.FAST_FORWARD)
@@ -33,7 +33,8 @@ internal object SingleScreenLayout {
     }
 
     fun arrange(width: Float, height: Float, density: Float, gameAspect: Float = 1.5f,
-        portraitTopInset: Float = 0f, swapped: Boolean = false, gameOnly: Boolean = false): Arrangement {
+        portraitTopInset: Float = 0f, swapped: Boolean = false, gameOnly: Boolean = false,
+        fill: Boolean = false): Arrangement {
         val w = width.coerceAtLeast(1f)
         val topInset = if (width < height) portraitTopInset.coerceIn(0f, (height - 1f).coerceAtLeast(0f)) else 0f
         val h = (height - topInset).coerceAtLeast(1f)
@@ -46,6 +47,7 @@ internal object SingleScreenLayout {
             else -> Mode.PHONE_LANDSCAPE
         }
         val gap = min(8f * density, h * .015f)
+        if (fill) return fillArrangement(w, h, density, gameAspect, swapped, gameOnly, mode, topInset)
         val footer = min(56f * density, h * .14f)
         val hit = min(48f * density, min(w * .135f, h * .16f))
         val firstAspect = if (swapped) 4f / 3f else gameAspect
@@ -216,6 +218,52 @@ internal object SingleScreenLayout {
         val game = if (swapped) second else first
         return Arrangement(shifted(game), shifted(if (swapped) first else second),
             controls.mapValues { shifted(it.value) }, mode, shifted(logo), gameArea = shifted(gameArea ?: game))
+    }
+
+    /**
+     * Touch controls hidden: the screens take the whole window above one slim bar that keeps
+     * only Menu and Swap. Hidden controls get empty rects and are not shown by the host.
+     */
+    private fun fillArrangement(w: Float, h: Float, density: Float, gameAspect: Float, swapped: Boolean,
+        gameOnly: Boolean, mode: Mode, topInset: Float): Arrangement {
+        val gap = min(2f * density, h * .004f)
+        val bar = min(40f * density, h * .07f)
+        val area = Rect(0f, 0f, w, (h - bar).coerceAtLeast(1f))
+        val controls = LinkedHashMap<Control, Rect>()
+        Control.entries.forEach { controls[it] = Rect(0f, 0f, 0f, 0f) }
+        val buttonWidth = min(bar * 2.2f, w * .3f)
+        val margin = min(8f * density, w * .02f)
+        controls[Control.MENU] = Rect(margin, area.bottom, buttonWidth, bar)
+        controls[Control.SWAP] = Rect(w - margin - buttonWidth, area.bottom, buttonWidth, bar)
+        val game: Rect
+        val gameArea: Rect
+        var companion = Rect(0f, 0f, 0f, 0f)
+        if (gameOnly) {
+            val fitted = fit(area, gameAspect)
+            game = fitted.copy(y = area.y + (area.height - fitted.height) / 2)
+            gameArea = area
+        } else if (w < h) {
+            // Stacked: the game spans the width, the companion takes every row left over.
+            val gameHeight = min(w / gameAspect, area.height * .6f)
+            val companionHeight = (area.height - gameHeight - gap).coerceAtLeast(1f)
+            val gameY = if (swapped) companionHeight + gap else 0f
+            gameArea = Rect(0f, gameY, w, gameHeight)
+            game = fit(gameArea, gameAspect)
+            companion = Rect(0f, if (swapped) 0f else gameHeight + gap, w, companionHeight)
+        } else {
+            // Side by side: the game fills the height, the companion takes the remaining width.
+            val gameWidth = min(area.height * gameAspect, w * .6f)
+            val companionWidth = (w - gameWidth - gap).coerceAtLeast(1f)
+            val gameX = if (swapped) companionWidth + gap else 0f
+            gameArea = Rect(gameX, 0f, gameWidth, area.height)
+            val fitted = fit(gameArea, gameAspect)
+            game = fitted.copy(y = (area.height - fitted.height) / 2)
+            companion = Rect(if (swapped) 0f else gameWidth + gap, 0f, companionWidth, area.height)
+        }
+        fun shifted(rect: Rect) = rect.copy(y = rect.y + topInset)
+        return Arrangement(shifted(game), shifted(companion), controls.mapValues { (_, r) ->
+            if (r.width > 0f) shifted(r) else r }, mode, Rect(0f, 0f, 0f, 0f), gameOnly = gameOnly,
+            gameArea = shifted(gameArea), fill = true)
     }
 
     /** Fit the upstream display options inside this pane, without moving the controls or companion. */

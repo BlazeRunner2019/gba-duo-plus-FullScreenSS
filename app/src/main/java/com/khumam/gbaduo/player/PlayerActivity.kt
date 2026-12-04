@@ -269,6 +269,10 @@ class PlayerActivity : Activity() {
                         },
                         onQuit = { finish() },
                         onAchievements = { done -> RetroAchievements.show(this@PlayerActivity, done) },
+                        touchControls = singleScreen?.let { host ->
+                            Pair({ if (host.touchControlsHidden) "Touch controls: Hidden" else "Touch controls: Shown" },
+                                { host.setTouchControlsHidden(!host.touchControlsHidden) })
+                        },
                     )
                     singleScreen?.gameLoaded()
                     val notes = PlayerNotes(findViewById(android.R.id.content) as android.widget.FrameLayout).also { playerNotes = it }
@@ -306,7 +310,10 @@ class PlayerActivity : Activity() {
                     if (assignment != null) {
                         val (manifest, directory, prepared) = assignment
                         prepared.onSuccess { sources ->
-                            if (controller.showPreparedPack(manifest, directory, sources)) bindCompanion(controller, manifest, directory, header, storage)
+                            if (controller.showPreparedPack(manifest, directory, sources)) {
+                                singleScreen?.setCompanionPackActive(true)
+                                bindCompanion(controller, manifest, directory, header, storage)
+                            }
                         }.onFailure { controller.showLoadError(manifest, it) }
                     }
                 }.onFailure { android.util.Log.e("SingleScreen", "Could not resolve assigned companion", it) }
