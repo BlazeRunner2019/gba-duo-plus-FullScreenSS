@@ -21,7 +21,10 @@ object CheatNative : CheatBackend {
  * cheats that are on; the emu thread calls [service] between frames and the core gets
  * them there. Hardcore mode never applies any.
  */
-class CheatSession(private val backend: CheatBackend = CheatNative) {
+class CheatSession(backend: (() -> CheatBackend) = { CheatNative }) {
+
+    /** Not touched until cheats are first applied, so a session alone never loads the native library. */
+    private val backend by lazy(backend)
 
     private val pending = AtomicReference<List<Cheat>?>(null)
 

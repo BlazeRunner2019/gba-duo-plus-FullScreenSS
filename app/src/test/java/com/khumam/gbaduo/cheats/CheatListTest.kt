@@ -96,10 +96,12 @@ class CheatListTest {
     @Test
     fun sessionReportsCodesTheCoreRefused() {
         var applied: List<String>? = null
-        val session = CheatSession(object : CheatBackend {
-            override fun apply(codes: Array<String>): BooleanArray {
-                applied = codes.toList()
-                return BooleanArray(codes.size) { it != 1 }
+        val session = CheatSession({
+            object : CheatBackend {
+                override fun apply(codes: Array<String>): BooleanArray {
+                    applied = codes.toList()
+                    return BooleanArray(codes.size) { it != 1 }
+                }
             }
         })
         var cheats = list("a", "b", "c")
