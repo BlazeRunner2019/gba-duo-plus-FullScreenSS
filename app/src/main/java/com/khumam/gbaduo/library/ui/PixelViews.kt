@@ -3,6 +3,7 @@ package com.khumam.gbaduo.library.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
@@ -64,6 +65,37 @@ class PixelButton @JvmOverloads constructor(
         isFocusable = false
     }
 
+    /** A picture in place of the label, centred on the button's face and drawn in the text colour. */
+    var icon: Drawable? = null
+        set(value) {
+            field = value?.mutate()
+            invalidate()
+        }
+    var iconSizePx = Pixel.dp(context, 24f).toInt()
+
+    /** Degrees the icon is turned about its centre, so a button can show something in progress. */
+    var iconRotation = 0f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val picture = icon ?: return
+        // The face is the bounds minus the hard shadow on the right and bottom.
+        val faceW = width - box.shadow
+        val faceH = height - box.shadow
+        val left = ((faceW - iconSizePx) / 2).toInt()
+        val top = ((faceH - iconSizePx) / 2).toInt()
+        picture.setBounds(left, top, left + iconSizePx, top + iconSizePx)
+        picture.setTint(currentTextColor)
+        val save = canvas.save()
+        canvas.rotate(iconRotation, left + iconSizePx / 2f, top + iconSizePx / 2f)
+        picture.draw(canvas)
+        canvas.restoreToCount(save)
+    }
+
     fun style(fill: Int, text: Int = Pixel.INK) {
         box.fill = fill
         box.invalidateSelf()
@@ -97,7 +129,7 @@ class OutlineText @JvmOverloads constructor(
     var accentColor = Pixel.YELLOW
     /** Outline width outside the glyphs (the stroke is drawn centred, so twice this). */
     var strokeWidthPx = Pixel.dp(context, 0.8f)
-    var shadowPx = Pixel.dp(context, 3f)
+    var shadowPx = if (Pixel.FLAT) 0f else Pixel.dp(context, 3f)
     var centered = false
     /** When set, a line too long for the width shrinks down to this size before it ellipsizes. */
     var minTextSizePx = 0f

@@ -104,6 +104,76 @@ and `:pressed` feedback. `text` becomes a `text` child with the class `label`
 
 Any other widget with `onClick` works too; `button` just comes styled.
 
+## Drag and drop
+
+Any widget can be picked up and dropped on another.
+
+```json
+{ "type": "list", "items": "$party", "template": {
+  "type": "box",
+  "drag": { "from": "{@index}", "name": "{name}" },
+  "onDrop": { "call": "swap", "args": ["{drag.from}", "{@index}"] }
+} }
+```
+
+- `drag` makes a widget draggable by a long press. Its value is the payload: any
+  value, object or list, with `{binding}` placeholders resolved when the drag starts.
+- `dragIf` (optional) is a binding path, like `visibleIf`: the widget can be dragged only
+  while it is truthy, so a list can make just some of its items draggable
+  (`"dragIf": "$canEquip"`). The rest still take taps.
+- While something is dragged it is drawn above the whole screen, so it can be carried across
+  to any `onDrop` widget.
+- `onDrop` takes the same actions as `onClick`. It runs on the widget the finger
+  is released over (the innermost one with `onDrop`), and the payload is
+  `{drag}` (`{drag.from}` for a field of it). Everything else resolves against the
+  drop target's own data, so `{@index}` is the target's.
+- Releasing over nothing, or over a widget without `onDrop`, does nothing.
+- While dragged, a widget matches `:dragging`; the widget it is over matches
+  `:drop-over`: `.slot:drop-over { outline: 2px solid #fc0; }`.
+- A box with `overflow: hidden` or `auto` clips the widget being dragged.
+
+## Zoom (maps)
+
+A `box` with `zoom` lets the player look closer: pinch to zoom, drag with one finger to pan (once zoomed in),
+and `+` / `-` buttons for the same thing. The box stays where it is and clips; its own background stays still;
+everything inside it scales. Taps on what's inside still work (a pin, a room).
+
+```json
+{ "type": "box", "class": "mapwin", "zoom": { "min": 1, "max": 4, "state": "mapZoom" }, "children": [ ... ] },
+{ "type": "button", "class": "zoom-btn", "onClick": { "zoom": "out", "state": "mapZoom" }, "children": [ { "type": "text", "text": "-" } ] },
+{ "type": "button", "class": "zoom-btn", "onClick": { "zoom": "in", "state": "mapZoom" }, "children": [ { "type": "text", "text": "+" } ] }
+```
+
+- `zoom`: `true` (1x to 4x, UI key `zoom`) or `{ "min", "max", "state" }`.
+- The scale is UI state: `$ui.mapZoom` in bindings, `ui.mapZoom` in Lua (a number, `min` until zoomed). A pinch
+  writes it when the fingers lift; `{ "set": { "mapZoom": 2 } }` jumps to 2x.
+- The `zoom` action: `"in"` (x1.5), `"out"` (/1.5) or `"reset"` (back to `min`), clamped to the box's limits.
+  Buttons zoom around the middle of the box; a pinch around the fingers. The content can't be dragged past its edges.
+- A `zoom` action stands alone in its object (put it in a list with other actions).
+- Needs app 1.0.3 or newer. Older apps ignore `zoom` (the map shows at 1x, the buttons do nothing), so a pack
+  that uses it sets `"recommendedAppVersion": "1.0.3"` in its `companions.json` entry rather than `minAppVersion`.
+
+## `input`
+
+```json
+{ "type": "input", "state": "note", "placeholder": "Note", "maxLength": 40,
+  "onSubmit": { "call": "saveNote", "args": ["{text}"] } }
+```
+
+A single-line text field.
+
+| Field | Default | |
+|---|---|---|
+| `state` | `input` | The UI key holding the text: `$ui.note` in bindings, `ui.note` in Lua. Updated on every edit |
+| `placeholder` | empty | Shown while the field is empty |
+| `maxLength` | 200 | Longest text kept |
+| `onSubmit` | none | Actions run when the keyboard's Done key is pressed; the text is `{text}` |
+
+- The field shows the value of its UI key, so `{ "set": { "note": "" } }` clears it.
+- Typed text is passed as it is: a `{` in it is never treated as a binding.
+- Style it like any widget (`input { background-color: #222; padding: 6px; }`); `color`,
+  `font-size`, `font-weight` and `font-family` set the text.
+
 ## Feeding a page from Lua
 
 `update()` now receives the UI state, which is also the global `ui`.
@@ -136,6 +206,8 @@ end
 Where the data comes from is up to the pack:
 - **Game RAM:** party stats, moves, HP.
 - **ROM:** `mem.*` reads the cartridge too, e.g. species base stats.
+  `mem.read(addr, n)` returns at most 64 KB per call; asking for more is an error,
+  so read a big table in chunks.
 - **Data files in the pack:** `.lua` modules loaded with `pack.require`, like
   the type chart, or notes from a guide whose license allows it.
 
@@ -240,13 +312,54 @@ local sword = gfx.sprite{
     { x = 0, y = 0, w = 16, h = 16, tile = 0x1A0, bank = 3, hflip = false, vflip = false },
   },
 }
+
+-- A live map: the world a game.lua wide() would return (see game-script.md: one grid, as in the
+-- Pokemon games, or `layers`), read from
+-- emulated memory now, so the picture follows the game. At most 512 x 512 px; `scale`
+-- (1 to 8, default 1) is how many map pixels one picture pixel stands for. Outside the
+-- grids it is transparent. The same map gives the same key, so calling it every tick is fine.
+local area = gfx.layers{
+  x = 0, y = 0,          -- world pixel of the picture's top-left
+  width = 192, height = 192, scale = 2,
+  palette = 0x05000000,
+  layers = { { grid = 0x02001000, cellBytes = 4, stride = 64, gridW = 40, gridH = 40,
+               idMask = 0xFFF, metatiles = 0x02009000, tiles = 0x06004000 } },
+}
 ```
 
 - Everything is read raw from emulated memory, or LZ77-compressed with `lz77 = true`
   (`gfx.decode`: the tiles; `gfx.tilemap`: tiles and map).
+- From app 1.0.5, `gfx.tilemap` also composes **several layers into one shrunk picture**: a whole game area as a map
+  (Battle Network keeps every BG's tilemap for the area in EWRAM, tiles in VRAM):
+
+  ```lua
+  local map = gfx.tilemap{
+    width = 1632, height = 896,   -- map pixels (multiples of 8, at most 4096), from cell x, y (default 0, 0)
+    scale = 4,                    -- 1 to 8: the picture is width/scale x height/scale, at most 512 x 512
+    palette = 0x05000000,         -- default for every layer, as are stride and the bottom layer's opaque
+    layers = {                    -- bottom first; the top-most layer with a pixel wins
+      { tiles = 0x06000000, map = 0x02011010, stride = 204 },
+      { tiles = 0x06000000, map = 0x0201C290, stride = 204 },
+      { tiles = 0x06004000, map = 0x02027510, stride = 204, x = 0, y = 0 },   -- x / y shift a layer's cells
+    },
+  }
+  ```
+
+  Each picture pixel averages up to 2 x 2 samples of its block (clear where most samples are clear). A map in RAM is
+  hashed into the key, so a changed map gives a new picture; tiles and palette given by address are not, so animated
+  VRAM tiles don't redraw it: draw it while the game shows that area, not over a menu that reuses the BGs.
+- From app 1.0.5, `tiles`, `palette` (and `map` for `gfx.tilemap`) can also be **Lua strings of the bytes**, for art a
+  game keeps in a format the app doesn't read: unpack it in Lua (Mystery Dungeon's AT4PX portraits and its AT-packed
+  480 x 320 world map, drawn as four 240 x 160 `gfx.tilemap` quarters), then draw it. A palette string is 32 bytes of
+  BGR555 a bank. A tile or map cell past the end of a string reads as 0; a `gfx.tilemap` bank past the end of its
+  palette string is black, a `gfx.sprite` bank past it is an error. The bytes are part of the cache key; `lz77`
+  needs addresses. Older apps raise an error, so call it in `pcall`.
 - Images are at most 256 x 256 px. Up to 96 are kept (fewer when they're large);
   one dropped from the cache is decoded again when asked for.
 - Colour 0 is transparent in sprites, as on the GBA.
+- GBADuo offers a pack for other regions of the same game (same first three letters of the game
+  code) after a warning, unless its manifest lists `crc32`s. Read the game code in `main.lua` if
+  your addresses differ per region.
 - Addresses differ between a game's releases: check the game code
   (`mem.u8(0x080000AC)` onward) and keep a table per release, as
   `zelda-the-minish-cap-revamp-companion`'s `rom_gfx.lua` does for its world map

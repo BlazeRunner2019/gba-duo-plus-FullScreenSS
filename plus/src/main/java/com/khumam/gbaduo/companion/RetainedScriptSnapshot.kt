@@ -4,19 +4,24 @@ package com.khumam.gbaduo.companion
 internal class RetainedScriptSnapshot {
     private var valid: Map<String, Any?>? = null
 
-    fun clear() { valid = null }
+    @Synchronized fun clear() { valid = null }
 
-    fun accept(next: Map<String, Any?>): Map<String, Any?> {
+    @Synchronized fun accept(next: Map<String, Any?>): Map<String, Any?> {
         if (next["_scriptError"] == null) {
             valid = next - "ui"
             return next
         }
         val previous = valid ?: return next + ("_scriptStale" to true)
-        return previous + next.filterKeys { it == "_wide" || it == "_wideLabel" } + mapOf(
+        return previous + next.filterKeys { it in LIVE_CONTROLS } + mapOf(
             "_frameCounter" to next["_frameCounter"],
             "_scriptError" to next["_scriptError"],
             "_scriptStale" to true,
             "_scriptDataFrame" to previous["_frameCounter"],
         )
+    }
+
+    private companion object {
+        /** Built-in controls the app owns: they follow the live state even while the script's data is stale. */
+        val LIVE_CONTROLS = setOf("_wide", "_wideLabel", "_ambient", "_ambientLabel", "_writePerm", "_writePermLabel")
     }
 }

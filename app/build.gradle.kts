@@ -32,8 +32,8 @@ android {
         applicationId = if (singleScreen) "com.khumam.gbaduo.plus.ss" else "com.khumam.gbaduo.plus"
         minSdk = 30
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.1.9-plus.2" + if (singleScreen) "-ss" else ""
+        versionCode = 22
+        versionName = "1.0.5-plus.1" + if (singleScreen) "-ss" else ""
         buildConfigField("boolean", "SINGLE_SCREEN", singleScreen.toString())
         manifestPlaceholders["playerOrientation"] = if (singleScreen) "fullUser" else "landscape"
         manifestPlaceholders["playerConfigChanges"] = "orientation|screenSize|screenLayout|keyboardHidden" +
@@ -109,6 +109,9 @@ android {
 
 dependencies {
     implementation("androidx.documentfile:documentfile:1.0.1")
+    // .7z ROM archives (RomArchive); xz is its LZMA/LZMA2 codec.
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("org.tukaani:xz:1.10")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.google.android.material:material:1.12.0")
 

@@ -1,5 +1,6 @@
 package com.khumam.gbaduo.player.singlescreen
 
+import com.khumam.gbaduo.companion.WideMode
 import com.khumam.gbaduo.emu.AspectRatio
 import com.khumam.gbaduo.emu.ScreenFit
 import com.khumam.gbaduo.emu.WideView
@@ -275,7 +276,8 @@ internal object SingleScreenLayout {
         val area = base.gameArea
         val width = area.width.roundToInt().coerceAtLeast(1)
         val height = area.height.roundToInt().coerceAtLeast(1)
-        val videoWidth = if (gba) WideView.wantedWidth(enabledWide, true, width, height, integer) else nativeWidth
+        val videoWidth = if (gba) WideView.wantedSize(if (enabledWide) WideMode.WIDE else WideMode.OFF, true, width, height, integer).width
+            else nativeWidth
         // Upstream Wide view paints square pixels; explicit aspect overrides resume when it closes.
         val effectiveAspect = if (enabledWide && videoWidth > nativeWidth) AspectRatio.ORIGINAL else aspect
         val viewport = ScreenFit.viewport(width, height, videoWidth, nativeHeight, effectiveAspect, integer)
