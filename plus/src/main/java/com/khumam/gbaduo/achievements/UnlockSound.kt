@@ -17,7 +17,7 @@ import kotlin.math.sin
 /**
  * Settings > RetroAchievements > Unlock sound: a short sound as an achievement popup appears.
  * On by default with a built-in chime synthesized here (original, so nothing copyrighted ships
- * in the app), or a sound file the player picks from the device, which is played for at most
+ * in the app), or a sound file the player picks from the device, at a volume of its own, played for at most
  * [MAX_CUSTOM_MILLIS] so a long track can't drown the game.
  */
 object UnlockSound {
@@ -25,6 +25,11 @@ object UnlockSound {
     private const val KEY_ENABLED = "unlock_sound"
     private const val KEY_URI = "unlock_sound_uri"
     private const val KEY_NAME = "unlock_sound_name"
+    private const val KEY_VOLUME = "unlock_sound_volume"
+
+    /** Volume choices in percent of the game's audio volume; the device volume still applies on top. */
+    val VOLUMES = listOf(10, 25, 50, 75, 100)
+    const val DEFAULT_VOLUME = 75
 
     const val SAMPLE_RATE = 44_100
     const val MAX_CUSTOM_MILLIS = 6_000L
@@ -40,6 +45,12 @@ object UnlockSound {
 
     fun setEnabled(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_ENABLED, on).apply()
+    }
+
+    fun volume(context: Context): Int = prefs(context).getInt(KEY_VOLUME, DEFAULT_VOLUME).coerceIn(1, 100)
+
+    fun setVolume(context: Context, percent: Int) {
+        prefs(context).edit().putInt(KEY_VOLUME, percent.coerceIn(1, 100)).apply()
     }
 
     /** The picked sound file, or null for the built-in chime. */
@@ -64,7 +75,8 @@ object UnlockSound {
     fun play(context: Context) {
         val app = context.applicationContext
         val uri = customUri(app)
-        if (uri == null || !playFile(app, uri)) playChime()
+        val gain = volume(app) / 100f
+        if (uri == null || !playFile(app, uri, gain)) playChime(gain)
     }
 
     private fun attributes(): AudioAttributes = AudioAttributes.Builder()
@@ -73,12 +85,13 @@ object UnlockSound {
         .build()
 
     /** False when the file can't even be opened (moved, deleted, permission gone). */
-    private fun playFile(context: Context, uri: Uri): Boolean {
+    private fun playFile(context: Context, uri: Uri, gain: Float): Boolean {
         stopFile()
         val mp = MediaPlayer()
         return try {
             mp.setAudioAttributes(attributes())
             mp.setDataSource(context, uri)
+            mp.setVolume(gain, gain)
             mp.setOnPreparedListener {
                 it.start()
                 main.postDelayed({ if (player === it) stopFile() }, MAX_CUSTOM_MILLIS)
@@ -86,7 +99,7 @@ object UnlockSound {
             mp.setOnCompletionListener { if (player === it) stopFile() }
             mp.setOnErrorListener { failed, _, _ ->
                 if (player === failed) stopFile()
-                playChime()
+                playChime(gain)
                 true
             }
             player = mp
@@ -106,7 +119,7 @@ object UnlockSound {
         runCatching { mp.release() }
     }
 
-    private fun playChime() {
+    private fun playChime(gain: Float) {
         val samples = chime ?: chimeSamples(SAMPLE_RATE).also { chime = it }
         runCatching {
             val track = AudioTrack.Builder()
@@ -120,6 +133,7 @@ object UnlockSound {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
             track.write(samples, 0, samples.size)
+            track.setVolume(gain)
             track.play()
             val millis = samples.size * 1000L / SAMPLE_RATE
             main.postDelayed({ runCatching { track.stop() }; track.release() }, millis + 250)
@@ -128,7 +142,7 @@ object UnlockSound {
 
     /**
      * The built-in chime: a quick rising three-note arpeggio (A5, E6, A6) of soft bell tones,
-     * about 0.9 s with a smooth tail, peaking at about half of full scale.
+     * about 0.9 s with a smooth tail, peaking just under full scale so the volume setting has room.
      */
     fun chimeSamples(sampleRate: Int): ShortArray {
         val notes = listOf(0.00 to 880.0, 0.08 to 1318.51, 0.16 to 1760.0)
@@ -151,7 +165,7 @@ object UnlockSound {
         val fade = (sampleRate * 0.06).toInt()
         for (i in length - fade until length) mix[i] *= (length - i).toDouble() / fade
         val peak = mix.maxOf { abs(it) }.takeIf { it > 0 } ?: 1.0
-        val gain = 0.5 * Short.MAX_VALUE / peak
+        val gain = 0.95 * Short.MAX_VALUE / peak
         return ShortArray(length) { (mix[it] * gain).toInt().toShort() }
     }
 }

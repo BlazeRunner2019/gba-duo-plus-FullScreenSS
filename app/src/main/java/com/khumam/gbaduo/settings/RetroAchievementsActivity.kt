@@ -12,12 +12,14 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.khumam.gbaduo.R
+import com.khumam.gbaduo.achievements.AchievementPopupStyle
 import com.khumam.gbaduo.achievements.HardcoreMode
 import com.khumam.gbaduo.achievements.RetroAchievements
 import com.khumam.gbaduo.achievements.UnlockSound
 import com.khumam.gbaduo.library.ui.Fonts
 import com.khumam.gbaduo.library.ui.Pixel
 import com.khumam.gbaduo.library.ui.PixelButton
+import com.khumam.gbaduo.player.PixelMenuDialog
 
 /**
  * Settings > RetroAchievements: log in with your retroachievements.org username and
@@ -38,6 +40,9 @@ class RetroAchievementsActivity : PixelPage() {
     private lateinit var soundSummary: TextView
     private lateinit var soundFileSummary: TextView
     private lateinit var soundReset: View
+    private lateinit var volumeSummary: TextView
+    private lateinit var popupSizeSummary: TextView
+    private lateinit var popupOpacitySummary: TextView
 
     private val listener: (RetroAchievements.State) -> Unit = { render(it) }
 
@@ -85,11 +90,17 @@ class RetroAchievementsActivity : PixelPage() {
             UnlockSound.setCustom(this, null, null)
             renderSound()
         }.first
+        volumeSummary = menuCard(R.drawable.ic_play, Pixel.YELLOW, getString(R.string.unlock_sound_volume), "") { chooseVolume() }.second
         menuCard(R.drawable.ic_play, Pixel.YELLOW, getString(R.string.unlock_sound_test), getString(R.string.unlock_sound_test_summary)) {
             UnlockSound.play(this)
         }
         renderSound()
         note(getString(R.string.unlock_sound_note), top = 6)
+
+        popupSizeSummary = menuCard(R.drawable.ic_trophy, Pixel.MINT, getString(R.string.popup_size_title), "") { chooseSize() }.second
+        popupOpacitySummary = menuCard(R.drawable.ic_trophy, Pixel.MINT, getString(R.string.popup_opacity_title), "") { chooseOpacity() }.second
+        renderPopupStyle()
+        note(getString(R.string.popup_style_note), top = 6)
         note(getString(R.string.ra_softcore), top = 8)
         note(getString(R.string.ra_privacy), top = 8)
 
@@ -122,6 +133,41 @@ class RetroAchievementsActivity : PixelPage() {
         soundFileSummary.text = if (custom == null) getString(R.string.unlock_sound_builtin)
             else getString(R.string.unlock_sound_custom, UnlockSound.customName(this) ?: custom.lastPathSegment.orEmpty())
         soundReset.visibility = if (custom == null) View.GONE else View.VISIBLE
+        volumeSummary.text = getString(R.string.percent_value, UnlockSound.volume(this))
+    }
+
+    private fun renderPopupStyle() {
+        popupSizeSummary.text = AchievementPopupStyle.size(this).displayName
+        popupOpacitySummary.text = getString(R.string.percent_value, AchievementPopupStyle.opacity(this))
+    }
+
+    /** Picking a volume plays the sound at it, so the choice can be heard straight away. */
+    private fun chooseVolume() = pick(R.string.unlock_sound_volume, UnlockSound.VOLUMES, UnlockSound.volume(this),
+        { getString(R.string.percent_value, it) }) {
+        UnlockSound.setVolume(this, it)
+        renderSound()
+        UnlockSound.play(this)
+    }
+
+    private fun chooseSize() = pick(R.string.popup_size_title, AchievementPopupStyle.Size.entries, AchievementPopupStyle.size(this),
+        { it.displayName }) {
+        AchievementPopupStyle.setSize(this, it)
+        renderPopupStyle()
+    }
+
+    private fun chooseOpacity() = pick(R.string.popup_opacity_title, AchievementPopupStyle.OPACITIES, AchievementPopupStyle.opacity(this),
+        { getString(R.string.percent_value, it) }) {
+        AchievementPopupStyle.setOpacity(this, it)
+        renderPopupStyle()
+    }
+
+    /** The same picker as Settings: the current choice ticked and under the cursor. */
+    private fun <T> pick(title: Int, options: List<T>, current: T, name: (T) -> String, onPick: (T) -> Unit) {
+        val rows = options.map { option ->
+            val label = name(option)
+            (if (option == current) getString(R.string.companion_selected, label) else label) to { onPick(option) }
+        }
+        PixelMenuDialog(this, getString(title), rows, focusIndex = options.indexOf(current).coerceAtLeast(0)).show()
     }
 
     private fun toggleSound() {

@@ -192,9 +192,14 @@
     <string name="unlock_sound_custom">Your file: %s</string>
     <string name="unlock_sound_reset">Use built-in chime</string>
     <string name="unlock_sound_reset_summary">Forget the chosen file</string>
+    <string name="unlock_sound_volume">Unlock sound volume</string>
     <string name="unlock_sound_test">Test sound</string>
     <string name="unlock_sound_test_summary">Play the unlock sound now</string>
-    <string name="unlock_sound_note">The unlock sound also plays when you complete a set. A file you choose plays for up to 6 seconds. If it\'s moved or deleted, the built-in chime plays instead.</string>
+    <string name="unlock_sound_note">The unlock sound also plays when you complete a set. Its volume is a share of the game\'s volume, so the device volume still applies. A file you choose plays for up to 6 seconds. If it\'s moved or deleted, the built-in chime plays instead.</string>
+    <string name="popup_size_title">Popup size</string>
+    <string name="popup_opacity_title">Popup opacity</string>
+    <string name="popup_style_note">Popup size and opacity change the achievement popup in game, starting with the next one shown. Opacity sets how solid the dark panel behind the text is.</string>
+    <string name="percent_value">%d%%</string>
     <string name="ra_mastered">Set completed</string>
     <string name="ra_game_summary">%1$d of %2$d achievements unlocked</string>
     <string name="ra_no_achievements">No achievements for this game</string>

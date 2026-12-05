@@ -14,7 +14,7 @@
     "app/src/main/cpp/script.c": "Tap-scoped companion cursor/button requests, bounded input JNI and RA native progress extension integration",
     "app/src/main/cpp/script.h": "Companion cursor/button request ABI and RA native progress extension integration",
     "app/src/main/java/com/khumam/gbaduo/companion/PackManifest.kt": "Optional versioned pack-owned cursor navigation contract with exact-ROM validation",
-    "app/src/main/java/com/khumam/gbaduo/achievements/AchievementPopups.kt": "Official RA client extensions: encrypted credentials, list, state sidecars and popup fixes; unlock sound as unlock and mastery popups appear",
+    "app/src/main/java/com/khumam/gbaduo/achievements/AchievementPopups.kt": "Official RA client extensions: encrypted credentials, list, state sidecars and popup fixes; unlock sound as unlock and mastery popups appear; chosen popup size and panel opacity",
     "app/src/main/java/com/khumam/gbaduo/achievements/RaNative.kt": "Official RA client extensions: encrypted credentials, list, state sidecars and popup fixes",
     "app/src/main/java/com/khumam/gbaduo/achievements/RetroAchievements.kt": "Official RA client extensions: encrypted credentials, list, state sidecars and popup fixes",
     "app/src/main/java/com/khumam/gbaduo/companion/Binding.kt": "Retained snapshots, indexed styles, raster-grid and aspect-fit renderer integration",
@@ -39,7 +39,7 @@
     "app/src/main/java/com/khumam/gbaduo/settings/SettingsActivity.kt": "Expose the saved Studio Connection Off/On choice using the official settings UI",
     "app/src/main/java/com/khumam/gbaduo/settings/AboutActivity.kt": "Plus attribution and Studio project links; fork release update check (ForkUpdates)",
     "app/src/main/java/com/khumam/gbaduo/storage/SaveSync.kt": "Synchronize RA sidecars with save states",
-    "app/src/main/res/values/strings.xml": "Plus branding and launcher identity; unlock sound settings text",
+    "app/src/main/res/values/strings.xml": "Plus branding and launcher identity; unlock sound and popup style settings text",
     "app/src/main/java/com/khumam/gbaduo/emu/InputMapper.kt": "Merge independent SS touch keys and fast-forward with the official controller/hotkey scheme; non-consuming UI key reads",
     "app/src/main/java/com/khumam/gbaduo/companion/android/ComposeHostOwner.kt": "Allow one lifecycle and saved-state owner to cover the plain SS Activity root and nested companion without duplicate restoration",
     "app/src/main/java/com/khumam/gbaduo/library/artwork/ArtworkStore.kt": "Atomic shared artwork index for upstream folder/SGDB and Plus providers, request ownership and legacy-cover removal tombstones",
@@ -59,6 +59,6 @@
     "app/src/main/java/com/khumam/gbaduo/controls/ControlScheme.kt": "Hotkey-only save state, slot and exit actions share game buttons and fire only while the hotkey button is held.",
     "app/src/main/java/com/khumam/gbaduo/controls/ControlSchemeJson.kt": "Hotkey-only save state, slot and exit actions share game buttons and fire only while the hotkey button is held.",
     "app/src/main/java/com/khumam/gbaduo/settings/HotkeysActivity.kt": "Hotkey-only save state, slot and exit actions share game buttons and fire only while the hotkey button is held.",
-    "app/src/main/java/com/khumam/gbaduo/settings/RetroAchievementsActivity.kt": "Unlock sound on/off, custom sound file picker, reset and preview below hardcore mode"
+    "app/src/main/java/com/khumam/gbaduo/settings/RetroAchievementsActivity.kt": "Unlock sound on/off, custom sound file picker, volume, reset and preview, and popup size and opacity, below hardcore mode"
   }
 }

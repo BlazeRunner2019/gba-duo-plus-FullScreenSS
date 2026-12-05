@@ -35,12 +35,20 @@ class UnlockSoundTest {
         assertNull(UnlockSound.customName(context))
     }
 
-    @Test fun chimeIsShortHalfScaleAndEndsSilent() {
+    @Test fun volumeDefaultsTo75AndIsRemembered() {
+        assertEquals(75, UnlockSound.volume(context))
+        UnlockSound.setVolume(context, 25)
+        assertEquals(25, UnlockSound.volume(context))
+        UnlockSound.setVolume(context, 400)
+        assertEquals(100, UnlockSound.volume(context))
+    }
+
+    @Test fun chimeIsShortNearFullScaleAndEndsSilent() {
         val rate = UnlockSound.SAMPLE_RATE
         val samples = UnlockSound.chimeSamples(rate)
         assertTrue(samples.size in rate / 2..rate)
         val peak = samples.maxOf { abs(it.toInt()) }
-        assertTrue(peak in Short.MAX_VALUE / 3..Short.MAX_VALUE * 6 / 10)
+        assertTrue(peak in Short.MAX_VALUE * 9 / 10..Short.MAX_VALUE)
         // Starts and ends at silence, so it never clicks.
         assertEquals(0, samples.first().toInt())
         assertTrue(abs(samples.last().toInt()) < 200)
