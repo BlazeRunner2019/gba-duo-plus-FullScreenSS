@@ -49,6 +49,8 @@ class AchievementPopups(
         val points: Int,
         val imageUrl: String?,
         val millis: Long,
+        /** Unlocks and mastery play the unlock sound as they appear, if it is on. */
+        val sound: Boolean = false,
     )
 
     fun attach() {
@@ -80,9 +82,9 @@ class AchievementPopups(
     override fun onEvent(type: Int, title: String?, description: String?, points: Int, badgeUrl: String?) {
         when (type) {
             RetroAchievements.EVENT_ACHIEVEMENT ->
-                enqueue(Popup(context.getString(R.string.ra_unlocked), title ?: "", description, points, badgeUrl, 5000))
+                enqueue(Popup(context.getString(R.string.ra_unlocked), title ?: "", description, points, badgeUrl, 5000, sound = true))
             RetroAchievements.EVENT_GAME_COMPLETED ->
-                enqueue(Popup(context.getString(R.string.ra_mastered), title ?: "", null, 0, null, 5000))
+                enqueue(Popup(context.getString(R.string.ra_mastered), title ?: "", null, 0, null, 5000, sound = true))
             RetroAchievements.EVENT_DISCONNECTED ->
                 enqueue(Popup(context.getString(R.string.ra_title), context.getString(R.string.ra_disconnected), null, 0, null, 3500))
             RetroAchievements.EVENT_RECONNECTED ->
@@ -106,6 +108,8 @@ class AchievementPopups(
         container.addView(view, FrameLayout.LayoutParams(
             width, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START,
         ).apply { setMargins(area.left + (area.width() - width) / 2, area.top + dp(16f), 0, 0) })
+        // With the popup, not the event, so a queued unlock sounds when it is shown.
+        if (popup.sound) UnlockSound.playForUnlock(context)
 
         val duration = if (motion) 220L else 0L
         // A translated view can be clipped by GLSurfaceView's transparent region on Thor.

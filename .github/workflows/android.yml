@@ -51,7 +51,7 @@ jobs:
           --tests '*WebCompanionCreation*Test'
           --tests '*AutomaticBuilderActivityTest'
           --tests '*RetroAchievementsActivityTest'
-          --tests '*AchievementPopupsTest' --tests '*CompanionTreeTest'
+          --tests '*AchievementPopupsTest' --tests '*UnlockSoundTest' --tests '*CompanionTreeTest'
           --tests '*AutomaticBuilderCoreTest' --tests '*BuilderRomSourceTest'
           --tests '*InstalledPackStorageTest' --tests '*AppUpdaterTest' --tests '*ForkUpdatesTest'
           --tests '*BuilderLanguageTest' --tests '*Artwork*Test' --tests '*SteamGridDbTest'

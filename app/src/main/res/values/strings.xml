@@ -184,6 +184,17 @@
     <string name="pack_read_only_hardcore">Read-only in hardcore</string>
     <string name="pack_writes_hardcore">Off: hardcore mode is on</string>
     <string name="ra_unlocked">Achievement unlocked</string>
+    <string name="unlock_sound_title">Unlock sound</string>
+    <string name="unlock_sound_on">On: plays when you unlock an achievement</string>
+    <string name="unlock_sound_off">Off: unlocks are silent</string>
+    <string name="unlock_sound_file">Sound</string>
+    <string name="unlock_sound_builtin">Built-in chime. Choose a sound file from your device</string>
+    <string name="unlock_sound_custom">Your file: %s</string>
+    <string name="unlock_sound_reset">Use built-in chime</string>
+    <string name="unlock_sound_reset_summary">Forget the chosen file</string>
+    <string name="unlock_sound_test">Test sound</string>
+    <string name="unlock_sound_test_summary">Play the unlock sound now</string>
+    <string name="unlock_sound_note">The unlock sound also plays when you complete a set. A file you choose plays for up to 6 seconds. If it\'s moved or deleted, the built-in chime plays instead.</string>
     <string name="ra_mastered">Set completed</string>
     <string name="ra_game_summary">%1$d of %2$d achievements unlocked</string>
     <string name="ra_no_achievements">No achievements for this game</string>
