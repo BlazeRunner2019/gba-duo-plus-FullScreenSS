@@ -251,8 +251,8 @@ internal object SingleScreenLayout {
             game = fit(gameArea, gameAspect)
             companion = Rect(0f, if (swapped) 0f else gameHeight + gap, w, companionHeight)
         } else {
-            // Side by side: the game fills the height, the companion takes the remaining width.
-            val gameWidth = min(area.height * gameAspect, w * .6f)
+            // Side by side: the game takes about half the width so the companion never shrinks.
+            val gameWidth = min(area.height * gameAspect, w * .52f)
             val companionWidth = (w - gameWidth - gap).coerceAtLeast(1f)
             val gameX = if (swapped) companionWidth + gap else 0f
             gameArea = Rect(gameX, 0f, gameWidth, area.height)
