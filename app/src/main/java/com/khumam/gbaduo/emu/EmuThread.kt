@@ -41,8 +41,16 @@ class EmuThread(
     /** Initialized from this edition's saved Studio setting before the session starts. */
     @Volatile var studioConnectionEnabled = false
 
-    /** Hardcore mode: no fast-forward, no save or load states, no writes to the game. Set before [start]. */
+    /** Hardcore mode: no fast-forward, no rewind, no save or load states, no writes to the game. Set before [start]. */
     @Volatile var hardcore = false
+
+    /** Rewind for this game (Settings); null or off records nothing. Ignored in hardcore. Set before [start]. */
+    @Volatile var rewind: RewindSettings? = null
+    private var rewinder: Rewinder? = null
+
+    /** Whether the frames shown now are rewound ones (the rewind button is held and rewind is on). */
+    @Volatile var rewinding = false
+        private set
 
     private val frameNanos = (1_000_000_000.0 / 59.7275).toLong()
 
@@ -223,6 +231,7 @@ class EmuThread(
         audioOut.start()
         running = true
         loadAutoState()
+        rewinder = Rewinder.start(rewind, hardcore)
 
         var nextFrameAt = System.nanoTime()
         var audioPaused = false
@@ -271,12 +280,26 @@ class EmuThread(
                 if (buttons != 0) { cursorNavigator?.cancel(); buttonInput.request(buttons) }
             }
 
+            val rewindNow = rewinder != null && !changingState && input.rewind()
+            if (rewindNow != rewinding) {
+                rewinding = rewindNow
+                if (rewindNow) { cursorNavigator?.cancel(); buttonInput.cancel(); retainedScriptSnapshot.clear() }
+            }
             val fastForward = input.fastForward()
-            val speed = if (fastForward && !hardcore) ffMultiplier.coerceAtLeast(2) else 1
+            val speed = if (fastForward && !hardcore && !rewindNow) ffMultiplier.coerceAtLeast(2) else 1
 
             applyWide()
             applyLighting()
             repeat(speed) {
+                if (rewindNow) {
+                    // Load the previous point, then run one frame from it so the picture shows it. That frame is
+                    // not recorded, and neither game.lua nor achievements see it: only played frames count.
+                    if (rewinder?.stepBack() == Rewinder.EMPTY) return@repeat // nothing recorded yet: hold still
+                    NativeCore.runFrame(0)
+                    framesRun++
+                    audioOut.pump(1)
+                    return@repeat
+                }
                 val physical = input.keys()
                 val effective = if (buttonInput.active) buttonInput.keys(physical) else cursorNavigator?.keys(physical) ?: physical
                 if (BuildConfig.DEBUG && effective != effectiveInputKeys) android.util.Log.d("GbaDuoInput", "frame=" + NativeCore.frameCounter() + " physical=" + physical + " effective=" + effective + " target=" + (cursorNavigator?.activeTarget ?: 0) + " ff=" + input.fastForward())
@@ -286,6 +309,7 @@ class EmuThread(
                 runGameFrame()
                 RetroAchievements.frame()
                 audioOut.pump(speed)
+                rewinder?.afterFrame()
             }
             if (lightingRequested) {
                 NativeCore.layerWorld(world)
@@ -312,6 +336,8 @@ class EmuThread(
             NativeCore.unloadGameScript()
             RetroAchievements.gameStopped()
             audioOut.stop()
+            rewinder?.stop() // its history is made of this core's states
+            rewinder = null
             NativeCore.unload()
             loaded = false
         }

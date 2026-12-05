@@ -26,6 +26,38 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class InputMapperTest {
+    @Test fun rewindLastsWhileItsButtonIsHeld() {
+        val scheme = (ControlScheme.DEFAULT.assignAction(HotkeyAction.REWIND, Binding.Single(KEYCODE_BUTTON_X)) as Change.Done).scheme
+        val mapper = InputMapper(scheme)
+        assertEquals(KeyResult.Action(HotkeyAction.REWIND), mapper.onKey(KEYCODE_BUTTON_X, true))
+        assertTrue(mapper.rewind())
+        assertEquals(KeyResult.Consumed, mapper.onKey(KEYCODE_BUTTON_X, true, repeatCount = 1))
+        assertTrue(mapper.rewind())
+        assertEquals(KeyResult.Consumed, mapper.onKey(KEYCODE_BUTTON_X, false))
+        assertFalse(mapper.rewind())
+        mapper.onKey(KEYCODE_BUTTON_X, true)
+        mapper.releaseAll()
+        assertFalse(mapper.rewind())
+    }
+
+    @Test fun rewindComboKeepsGoingUntilItsButtonIsReleased() {
+        var scheme = (ControlScheme.DEFAULT.setHotkeyButton(KEYCODE_BUTTON_SELECT) as Change.Done).scheme
+        scheme = (scheme.assignAction(HotkeyAction.REWIND, Binding.WithHotkey(KEYCODE_BUTTON_L1)) as Change.Done).scheme
+        val mapper = InputMapper(scheme)
+        mapper.onKey(KEYCODE_BUTTON_SELECT, true)
+        assertEquals(KeyResult.Action(HotkeyAction.REWIND), mapper.onKey(KEYCODE_BUTTON_L1, true))
+        assertTrue(mapper.rewind())
+        mapper.onKey(KEYCODE_BUTTON_SELECT, false)
+        assertTrue(mapper.rewind())
+        assertEquals(0, mapper.keys() and GbaKeys.L) // L stays away from the game
+        mapper.onKey(KEYCODE_BUTTON_L1, false)
+        assertFalse(mapper.rewind())
+        // L alone is still the game's L.
+        mapper.onKey(KEYCODE_BUTTON_L1, true)
+        assertFalse(mapper.rewind())
+        assertEquals(GbaKeys.L, mapper.keys())
+    }
+
     @Test fun touchFastForwardAndPhysicalR2ReleaseIndependently() {
         val mapper = InputMapper()
         mapper.setTouchFastForward(true)

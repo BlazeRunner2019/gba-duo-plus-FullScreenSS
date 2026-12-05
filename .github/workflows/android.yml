@@ -35,7 +35,7 @@ jobs:
         run: >-
           ./gradlew :app:testReleaseUnitTest
           --tests '*PlusFeatureContractTest' --tests '*BridgeProtocolTest' --tests '*StudioConnection*Test'
-          --tests '*FeMapCursorNavigatorTest' --tests '*CompanionInputTest' --tests '*InputMapperTest'
+          --tests '*FeMapCursorNavigatorTest' --tests '*CompanionInputTest' --tests '*InputMapperTest' --tests '*RewinderTest'
           --tests '*PlusUpgradeTest' --tests '*Control*Test' --tests '*KeyCaptureTest' --tests '*KeyNamesTest'
           --tests '*GameShaderTest' --tests '*GameSettingsTest' --tests '*SaveLibraryImportTest'
           --tests '*CoreSessionTest' --tests '*StartupTasksTest' --tests '*ShaderPresetTest' --tests '*LaunchIntentResolverTest'
