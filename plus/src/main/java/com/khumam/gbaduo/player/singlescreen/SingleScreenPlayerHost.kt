@@ -208,6 +208,15 @@ internal class SingleScreenPlayerHost(
 
     internal fun controlView(control: Control): TouchControlView = controls.getValue(control)
 
+    /** The game screen (the virtual top screen) in this view's coordinates; null before the first layout. */
+    internal fun gameScreenBounds(): android.graphics.Rect? {
+        if (width == 0 || height == 0) return null
+        val area = arrangement.gameArea
+        val x = paddingLeft + area.x.roundToInt()
+        val y = paddingTop + area.y.roundToInt()
+        return android.graphics.Rect(x, y, x + area.width.roundToInt(), y + area.height.roundToInt())
+    }
+
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         setPadding(0, 0, 0, 0)
         val cutoutTop = insets.displayCutout?.safeInsetTop?.toFloat() ?: 0f
