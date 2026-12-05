@@ -48,6 +48,9 @@ class EmuThread(
     @Volatile var rewind: RewindSettings? = null
     private var rewinder: Rewinder? = null
 
+    /** This game's cheats, from the quick menu's Cheats screen; never applied in hardcore. */
+    val cheats = com.khumam.gbaduo.cheats.CheatSession()
+
     /** Whether the frames shown now are rewound ones (the rewind button is held and rewind is on). */
     @Volatile var rewinding = false
         private set
@@ -250,6 +253,7 @@ class EmuThread(
                 }
             }
             RetroAchievements.serviceCommands()
+            cheats.service(hardcore)
             if (paused) {
                 if (!audioPaused) {
                     audioPaused = true
