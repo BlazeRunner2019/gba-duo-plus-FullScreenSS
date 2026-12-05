@@ -55,6 +55,9 @@
     "app/src/main/java/com/khumam/gbaduo/emu/GameScriptAccess.kt": "Require a successful pre-write safety save before either companion actions or per-frame game hooks may write",
     "app/src/main/java/com/khumam/gbaduo/GbaDuoApp.kt": "Open the official Application so PlusApplication keeps the second-screen clock lifecycle and adds Plus upgrades and SS immersive windows",
     "app/src/main/java/com/khumam/gbaduo/settings/CoverActivity.kt": "Plus Libretro/local image cover action and the shared SteamGridDB key editor reached from the picker",
-    "app/src/main/java/com/khumam/gbaduo/player/PixelMenuDialog.kt": "Expose the menu rows to module tests of the Plus companion pack menu"
+    "app/src/main/java/com/khumam/gbaduo/player/PixelMenuDialog.kt": "Expose the menu rows to module tests of the Plus companion pack menu",
+    "app/src/main/java/com/khumam/gbaduo/controls/ControlScheme.kt": "Hotkey-only save state, slot and exit actions share game buttons and fire only while the hotkey button is held.",
+    "app/src/main/java/com/khumam/gbaduo/controls/ControlSchemeJson.kt": "Hotkey-only save state, slot and exit actions share game buttons and fire only while the hotkey button is held.",
+    "app/src/main/java/com/khumam/gbaduo/settings/HotkeysActivity.kt": "Hotkey-only save state, slot and exit actions share game buttons and fire only while the hotkey button is held."
   }
 }

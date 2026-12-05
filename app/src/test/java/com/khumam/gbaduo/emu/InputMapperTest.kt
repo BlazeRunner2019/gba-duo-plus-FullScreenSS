@@ -165,6 +165,32 @@ class InputMapperTest {
     }
 
     @Test
+    fun hotkeyOnlyActionOnGameButtonFiresOnlyWithHotkey() {
+        var s = ControlScheme.DEFAULT
+        s = s.done(s.setHotkeyButton(KEYCODE_BUTTON_X))
+        s = s.done(s.assignAction(HotkeyAction.QUICK_SAVE, Binding.Single(KEYCODE_BUTTON_A)))
+        s = s.done(s.assignAction(HotkeyAction.EXIT, Binding.Single(KEYCODE_BUTTON_START)))
+        val mapper = InputMapper(s)
+
+        assertEquals(KeyResult.Consumed, mapper.onKey(KEYCODE_BUTTON_A, down = true))
+        assertEquals(GbaKeys.A, mapper.keys())
+        mapper.onKey(KEYCODE_BUTTON_A, down = false)
+        assertEquals(0, mapper.keys())
+
+        mapper.onKey(KEYCODE_BUTTON_X, down = true)
+        assertEquals(KeyResult.Action(HotkeyAction.QUICK_SAVE), mapper.onKey(KEYCODE_BUTTON_A, down = true))
+        assertEquals(0, mapper.keys())
+        mapper.onKey(KEYCODE_BUTTON_A, down = false)
+        assertEquals(KeyResult.Action(HotkeyAction.EXIT), mapper.onKey(KEYCODE_BUTTON_START, down = true))
+        mapper.onKey(KEYCODE_BUTTON_START, down = false)
+        mapper.onKey(KEYCODE_BUTTON_X, down = false)
+        assertEquals(0, mapper.keys())
+
+        mapper.onKey(KEYCODE_BUTTON_START, down = true)
+        assertEquals(GbaKeys.START, mapper.keys())
+    }
+
+    @Test
     fun hotkeyTapReachesGame() {
         val mapper = InputMapper(withHotkey())
         mapper.onKey(KEYCODE_BUTTON_SELECT, down = true)

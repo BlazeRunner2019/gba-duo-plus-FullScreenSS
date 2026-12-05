@@ -40,6 +40,8 @@
     <string name="controls_cleared">%1$s was cleared</string>
     <string name="controls_refused_back">Back always opens the quick menu</string>
     <string name="controls_refused_hotkey">That\'s the hotkey button</string>
+    <string name="controls_refused_needs_hotkey">Set a hotkey button first: this action only works while it is held</string>
+    <string name="controls_hotkey_only_note">Quick save, quick load, next/previous slot and exit only work while the hotkey button is held, so they can use a button the game already uses. Pressed alone, that button does its normal game action.</string>
     <string name="controls_refused_empty">%1$s is used by %2$s, which needs a button. Pick another.</string>
     <string name="controls_reset">Reset to default</string>
     <string name="controls_reset_done">Back to the defaults</string>
