@@ -50,6 +50,7 @@ Every widget in `layout.json` accepts:
 | `style` | Inline CSS (object or string); beats stylesheet rules | `"style": { "padding": "8px" }` or `"style": "padding: 8px"` |
 | `classIf` | Adds a class while a binding is truthy | `"classIf": { "low": "$hpLow" }` |
 | `bindStyle` | CSS values from bindings, re-applied each tick; beats `style` | `"bindStyle": { "--type": "{typeColor}" }` |
+| `drag`, `dragIf`, `onDrop` | Draggable by a long press with this payload (only where the `dragIf` binding is truthy); what dropping something on it does ([details](companion-pages.md#drag-and-drop)) | `"drag": "{@index}"` |
 | `onClick` | What tapping it does: set UI state, change page, call Lua ([details](companion-pages.md)) | `"onClick": { "navigate": "detail" }` |
 
 Element names for selectors are the widget types, plus parts the renderer generates:
@@ -109,7 +110,7 @@ bar > label  { font-size: 9px; }
 | `type`, `*`, `.class`, `#id`, compounds (`.mon.fainted`) | |
 | Descendant `A B` and child `A > B` | |
 | `:root`, `:empty`, `:first-child`, `:last-child`, `:nth-child()`, `:nth-last-child()` | `odd`, `even`, `3`, `2n+1`, `-n+3` |
-| `:pressed`, `:active`, `:disabled` | `:pressed` = held down (tabs and widgets with `onClick`); `:active` = selected tab |
+| `:pressed`, `:active`, `:disabled`, `:dragging`, `:drop-over` | `:pressed` = held down (tabs and widgets with `onClick`); `:active` = selected tab; `:dragging` = being dragged (`drag`); `:drop-over` = a drag is over it (`onDrop`) |
 
 Cascade: built-in styles < pack stylesheets (by specificity, then source order)
 < inline `style` < `bindStyle`. `!important` is ignored. Not supported: sibling
@@ -133,11 +134,17 @@ Units: `px` (= Android dp; unitless numbers are px), `%`, `em`, `rem`, `vw`, `vh
 | Box | `width`, `height`, `min-*`, `max-*`, `aspect-ratio`, `margin` (incl. `auto`), `padding`, `box-sizing` |
 | Background | `background`, `background-color`, `background-image` (`url()`, `linear-gradient()`), `background-size`, `background-position`, `background-repeat` |
 | Border | `border`, `border-{top,right,bottom,left}`, `border-width/style/color`, `border-radius` (per corner, px or %) — styles `solid`, `dashed`, `dotted` |
-| Effects | `opacity`, `box-shadow` (first shadow, no `inset`), `transform` (`translate`, `scale`, `rotate`), `transform-origin`, `overflow: hidden`, `visibility` |
+| Effects | `opacity`, `box-shadow` (first shadow, no `inset`), `transform` (`translate`, `scale`, `rotate`), `transform-origin`, `overflow: hidden`, `visibility`, `pointer-events` (`auto`, `none`) |
 | Transitions | `transition` for `opacity`, `color`, `background-color`, `transform`, `width`, `height` (`ms`/`s`, `linear`, `ease*`, `cubic-bezier()`, delay) |
 | Text | `color`, `font-family` (+ `@font-face`), `font-size`, `font-weight`, `font-style`, `letter-spacing`, `line-height`, `text-align`, `text-transform`, `text-shadow`, `text-decoration`, `white-space`, `text-overflow`, `line-clamp` |
 | Images | `object-fit`, `image-rendering: pixelated` (the default for `image`) |
 | Bars | `accent-color` on the bar colors its fill (or style `bar > fill` directly) |
+
+A box only takes taps while it can be seen. Boxes at `visibility: hidden`, at
+`opacity: 0` (or inside a box at `opacity: 0`) and at `pointer-events: none` let taps
+fall through to whatever is underneath. The check uses the target value, so a box
+fading out stops taking taps as soon as its class changes. `pointer-events` inherits,
+so a child can set `pointer-events: auto` to take taps inside a `none` parent.
 
 `display: stack` is GBADuo-specific: children are layered on top of each other
 at the top-left (like Android's FrameLayout); use `place-items` to center or
@@ -147,9 +154,28 @@ stretch them.
 
 The companion screen isn't always the same size: the Thor's bottom screen is
 about 538 × 468, a phone's second display or the main screen (when the game is
-on the bottom one) can be much larger or portrait. Three tools adapt a pack to
+on the bottom one) can be much larger or portrait. These tools adapt a pack to
 the screen it lands on. Everything here is measured on the **companion screen
 itself**, in CSS px, not the whole device.
+
+### Fit to screen (`screen` in manifest.json)
+
+By default a pack is taken to be drawn for the Thor's bottom screen, 538 × 468. On a screen of
+another size or shape (the Thor's top screen, a phone, a single screen) the app lays the pack out
+at that size, exactly as designed, then scales it evenly to fit and centres it. The spare bands
+take the pack's background colour. On a screen within 3% of the design size nothing is scaled.
+
+```json
+"screen": { "width": 538, "height": 468, "fit": "contain" }
+```
+
+- `width`, `height`: the size the pack was designed at (100 to 4000), default 538 × 468.
+- `fit`: `contain` (default) scales as above; `native` lays the pack out at whatever size the
+  screen is, for a pack that reflows by itself with the tools below.
+- With `contain` the pack always sees its design size, so `@media` rules and `%`/`vw` sizes
+  answer for 538 × 468 (or your `width` × `height`), not the real screen. Use `native` if your
+  pack relies on them to adapt.
+- Older apps ignore `screen` and lay every pack out at the screen's size.
 
 ### `@media`
 

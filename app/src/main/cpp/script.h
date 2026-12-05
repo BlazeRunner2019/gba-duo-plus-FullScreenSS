@@ -6,9 +6,11 @@
 #define GBADUO_SCRIPT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "wide.h"
+#include "ambient_look.h"
 
 struct lua_State;
 
@@ -22,8 +24,22 @@ struct lua_State;
 /** Pushes an action's arguments (exactly as many as announced) onto [L]. */
 typedef void (*gbaduo_push_args)(struct lua_State* L, void* userdata);
 
+/**
+ * The manifest variant id ([a-z0-9-], up to 64 chars) both sandboxes see as `game.variant` from their next load on;
+ * NULL, "" or anything else = none (`game.variant` is nil).
+ */
+void gbaduo_script_set_variant(const char* id);
+
 /** Replaces any loaded script with [source]; runs its top level, then init(). False on failure. */
 bool gbaduo_script_load(const char* source, const char* packDir);
+
+/**
+ * The pack's optional probe(): whether it supports the running ROM (see the `game` table). Call once after
+ * gbaduo_script_load. 1 = supported, or no probe() / no script; 0 = not supported, with the second value probe()
+ * returned (if a string) copied into [reason]; -1 = probe() raised an error (the reason in
+ * gbaduo_script_last_error()). Read-only: mem.write* is refused, as in update().
+ */
+int gbaduo_script_probe(char* reason, size_t size);
 
 /** update(ui) as malloc'd JSON (free it), or NULL on failure. */
 char* gbaduo_script_tick(void);
@@ -69,18 +85,28 @@ bool gbaduo_game_has(const char* hook);
 bool gbaduo_game_enabled(void);
 
 /**
- * Calls frame({frame=, width=, left=}) with its per-frame budget. The write window is
+ * Calls frame({frame=, width=, height=, left=, top=}) with its per-frame budget. The write window is
  * open for this call only when [may_write]. False on an error or the budget (the reason
  * in gbaduo_game_last_error()); true when it ran, or the script has no frame().
  */
-bool gbaduo_game_frame(int64_t frameCounter, int width, int left, bool may_write);
+bool gbaduo_game_frame(int64_t frameCounter, int width, int height, int left, int top, bool may_write);
 
 /**
- * Calls wide({width=, left=, match=}) (read-only). True with [out] filled when it
+ * Calls wide({width=, height=, left=, top=, match=}) (read-only). True with [out] filled when it
  * returned a world; false for nil/false (no error) or an error, a wrong field or the
  * budget (the reason in gbaduo_game_last_error()).
  */
-bool gbaduo_game_wide(int width, int left, float match, struct WideWorld* out);
+bool gbaduo_game_wide(int width, int height, int left, int top, float match, struct WideWorld* out);
+
+/**
+ * Calls ambient() (read-only, no arguments): the look of the game while Ambient is on, a table of optional fields (see
+ * ambient_look.h). 1 with [look] (AMB_FIELDS floats) filled, absent fields at their defaults; 0 for nil/false or no
+ * hook (the plain picture); -1 for an error, a wrong field or the budget (the reason in gbaduo_game_last_error()).
+ */
+int gbaduo_game_ambient(float* look);
+
+/** [look] (AMB_FIELDS floats) at the defaults: a look that changes nothing. */
+void gbaduo_look_defaults(float* look);
 
 /** For tests: a malloc'd copy of the ARGB8888 image for a "gfx:..." key, or NULL. */
 uint32_t* gbaduo_script_image(const char* key, int* width, int* height);

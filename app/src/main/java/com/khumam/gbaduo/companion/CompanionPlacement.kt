@@ -1,8 +1,9 @@
 package com.khumam.gbaduo.companion
 
 /**
- * Where the companion screen goes, given the display the game runs on: always
- * the other screen. On the Thor the game can be opened on either screen.
+ * Where the companion screen goes, given the display the game runs on: the other
+ * screen (on the Thor the game can be opened on either one), or, with no other
+ * screen, over the game itself, shown from the quick menu or a hotkey.
  */
 object CompanionPlacement {
 
@@ -19,8 +20,8 @@ object CompanionPlacement {
          */
         data class Activity(val displayId: Int) : Target()
 
-        /** No other screen: no companion. */
-        data object None : Target()
+        /** Over the game on its own screen, hidden until the player calls it up: one-screen devices. */
+        data object Overlay : Target()
     }
 
     /**
@@ -31,6 +32,6 @@ object CompanionPlacement {
     fun choose(gameDisplayId: Int, presentationDisplayIds: List<Int>, mainDisplayId: Int = MAIN_DISPLAY): Target {
         presentationDisplayIds.firstOrNull { it != gameDisplayId && it != mainDisplayId }?.let { return Target.Presentation(it) }
         if (gameDisplayId != mainDisplayId) return Target.Activity(mainDisplayId)
-        return Target.None
+        return Target.Overlay
     }
 }

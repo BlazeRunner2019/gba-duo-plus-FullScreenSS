@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/khumam/gba-duo.git",
-  "tag": "v0.1.9",
-  "commit": "61582fcb5e07d98b19675e75e9bde532a7c68c4c",
+  "tag": "v1.0.5",
+  "commit": "3c5db4f1a655f7da9b1b1c4bc1d62e5089526eb6",
   "integrations": {
     "app/src/main/java/com/khumam/gbaduo/library/ui/PixelViews.kt": "Document the inherited platform TextView button as intentional; scope AppCompat lint suppression to that widget without changing rendering",
     "app/src/main/java/com/khumam/gbaduo/companion/PackCatalog.kt": "Compare minimum app versions against the numeric upstream base of Plus and SS version names",
@@ -45,13 +45,16 @@
     "app/src/main/java/com/khumam/gbaduo/library/artwork/ArtworkStore.kt": "Atomic shared artwork index for upstream folder/SGDB and Plus providers, request ownership and legacy-cover removal tombstones",
     "app/src/main/java/com/khumam/gbaduo/library/artwork/ArtworkPrefs.kt": "Reuse Plus encrypted SteamGridDB credentials across both artwork entry points",
     "app/src/main/java/com/khumam/gbaduo/library/artwork/ArtworkScraper.kt": "Recheck request cancellation, current selection and per-game locks before publishing downloaded covers",
-    "app/src/main/java/com/khumam/gbaduo/settings/GameSettingsActivity.kt": "Official SteamGridDB action plus a separate Libretro/local image action within upstream game settings",
+    "app/src/main/java/com/khumam/gbaduo/settings/GameSettingsActivity.kt": "Official per-game settings; cover actions moved to CoverActivity in v1.0.5",
     "app/src/main/java/com/khumam/gbaduo/settings/ScrapingActivity.kt": "Expose retained Plus no-key Libretro missing-cover queue within upstream artwork settings",
     "app/src/main/java/com/khumam/gbaduo/settings/SteamGridDbActivity.kt": "Single shared key editor with creation link and secure credential storage failure handling",
     "app/src/main/java/com/khumam/gbaduo/settings/ArtworkPickerActivity.kt": "Square/portrait/all selector, matching thumbnail proportions, stale-request guards and client injection for regression coverage",
     "app/src/main/java/com/khumam/gbaduo/library/artwork/SteamGridDb.kt": "Square covers by default for picker and scraping; explicit portrait/all shape queries",
     "app/src/main/java/com/khumam/gbaduo/companion/PackFingerprint.kt": "Include every declared executable/behavior file in permission consent, including gameScript files under assets",
     "app/src/main/java/com/khumam/gbaduo/companion/PackInstaller.kt": "Validate declared manifest paths remain inside the installed pack before loading companion or game scripts",
-    "app/src/main/java/com/khumam/gbaduo/emu/GameScriptAccess.kt": "Require a successful pre-write safety save before either companion actions or per-frame game hooks may write"
+    "app/src/main/java/com/khumam/gbaduo/emu/GameScriptAccess.kt": "Require a successful pre-write safety save before either companion actions or per-frame game hooks may write",
+    "app/src/main/java/com/khumam/gbaduo/GbaDuoApp.kt": "Open the official Application so PlusApplication keeps the second-screen clock lifecycle and adds Plus upgrades and SS immersive windows",
+    "app/src/main/java/com/khumam/gbaduo/settings/CoverActivity.kt": "Plus Libretro/local image cover action and the shared SteamGridDB key editor reached from the picker",
+    "app/src/main/java/com/khumam/gbaduo/player/PixelMenuDialog.kt": "Expose the menu rows to module tests of the Plus companion pack menu"
   }
 }

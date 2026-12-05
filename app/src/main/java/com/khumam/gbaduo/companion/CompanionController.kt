@@ -41,7 +41,7 @@ class CompanionController(
 ) {
     private sealed class Content {
         data class Message(val text: String) : Content()
-        class Pack(val tree: CompanionTree, val platform: AndroidCompanionPlatform) : Content()
+        class Pack(val tree: CompanionTree, val platform: AndroidCompanionPlatform, val screen: PackScreen) : Content()
     }
 
     private var content: Content by mutableStateOf(message(context.getString(R.string.no_companion_pack)))
@@ -53,6 +53,12 @@ class CompanionController(
     /** Called on the main thread when a tap calls `actions.<name>(args...)` in the pack's Lua. */
     var onScriptCall: (name: String, args: List<Any?>) -> Unit = { _, _ -> }
 
+    /** Called with true while one of the pack's text fields has focus: its window must be able to take the keyboard. */
+    var onTextFocus: (Boolean) -> Unit = {}
+
+    /** Called when editing a text field ends (done, tapped away, left the page): the game should take the controller back. */
+    var onTextEntryEnded: () -> Unit = {}
+
     /** The current UI state, or empty when no pack is shown. */
     val uiState: Map<String, Any?> get() = (content as? Content.Pack)?.tree?.ui ?: emptyMap()
 
@@ -61,7 +67,7 @@ class CompanionController(
     fun Content() {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             when (val c = content) {
-                is Content.Pack -> CompanionScreen(c.tree, c.platform)
+                is Content.Pack -> CompanionScreen(c.tree, c.platform, onTextFocus = ::textFocusChanged, screen = c.screen)
                 is Content.Message -> BasicText(
                     text = c.text,
                     modifier = Modifier.align(Alignment.Center),
@@ -71,7 +77,36 @@ class CompanionController(
         }
     }
 
+    private var editingText = false
+
+    /**
+     * A text field gained or lost focus. Compose also reports "not focused" when a field first appears and when it
+     * leaves, with nobody having typed, so [onTextEntryEnded] (which restarts the game's activity) only runs when
+     * editing really was under way.
+     */
+    private fun textFocusChanged(editing: Boolean) {
+        val wasEditing = editingText
+        editingText = editing
+        onTextFocus(editing)
+        if (wasEditing && !editing) onTextEntryEnded()
+    }
+
     private fun message(text: String) = Content.Message("$gameTitle\n$gameCode · ${"%08x".format(crc32)}\n\n$text")
+
+    /** Name and id of the pack last passed to [showPack]. */
+    private var packName: String = ""
+    private var packId: String? = null
+
+    /** The pack's probe() turned this ROM down ([reason] is what it said, if anything): say so instead of its layout. */
+    private fun showUnsupported(reason: String?) {
+        if (content is Content.Message) return
+        val lines = listOfNotNull(
+            context.getString(R.string.companion_pack_unsupported, packName),
+            reason?.takeIf { it.isNotBlank() },
+            context.getString(R.string.companion_pack_unsupported_hint),
+        )
+        content = message(lines.joinToString("\n\n"))
+    }
 
     /**
      * Call when a pack is assigned (or re-assigned). False if its layout couldn't
@@ -81,7 +116,8 @@ class CompanionController(
 
     /** SS parses files on its startup worker; only the live tree is installed here on the UI thread. */
     internal fun showPreparedPack(manifest: PackManifest, packDir: File, prepared: PreparedCompanion?): Boolean {
-
+        packName = manifest.name
+        packId = manifest.id
         content = runCatching {
             val sources = prepared ?: PreparedCompanion.load(context, manifest, packDir)
             val styles = sources.styles
@@ -98,7 +134,7 @@ class CompanionController(
             tree.onCall = { name, args -> onScriptCall(name, args) }
             logWarnings("styles", tree.warnings)
             onUiChange(tree.ui)
-            Content.Pack(tree, platform)
+            Content.Pack(tree, platform, manifest.screen)
         }.getOrElse { error ->
             Log.e(TAG, "Could not load layout of pack '${manifest.id}'", error)
             content = message("${manifest.name}: ${error.message}")
@@ -119,6 +155,12 @@ class CompanionController(
      */
     fun update(values: Map<String, Any?>) {
         val started = android.os.SystemClock.uptimeMillis()
+        if (CompanionSnapshot.UNSUPPORTED_KEY in values) {
+            if (values[CompanionSnapshot.UNSUPPORTED_PACK_KEY] == packId) {
+                showUnsupported(values[CompanionSnapshot.UNSUPPORTED_KEY] as? String)
+            }
+            return
+        }
         val tree = (content as? Content.Pack)?.tree ?: return
         val warnings = mutableListOf<String>()
         tree.updateFromScript(values, warnings)

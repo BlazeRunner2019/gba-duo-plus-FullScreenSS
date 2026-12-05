@@ -43,6 +43,20 @@
                 tools:text="GAMES 012" />
 
             <com.khumam.gbaduo.library.ui.PixelButton
+                android:id="@+id/filter_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:text="@string/filter_all" />
+
+            <com.khumam.gbaduo.library.ui.PixelButton
+                android:id="@+id/view_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:text="@string/view_list" />
+
+            <com.khumam.gbaduo.library.ui.PixelButton
                 android:id="@+id/open_settings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -51,6 +65,7 @@
 
         <!-- The carousel, with the selection pointer and the empty / scanning box. -->
         <FrameLayout
+            android:id="@+id/shelf_frame"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
@@ -106,6 +121,95 @@
             </LinearLayout>
         </FrameLayout>
 
+        <!-- The split view: the selected cartridge and its buttons (1) beside a plain list (2). -->
+        <LinearLayout
+            android:id="@+id/split"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:paddingHorizontal="28dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/split_left"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <com.khumam.gbaduo.library.ui.CartridgeView
+                    android:id="@+id/split_cart"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <com.khumam.gbaduo.library.ui.OutlineText
+                    android:id="@+id/split_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/split_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.khumam.gbaduo.library.ui.PixelButton
+                        android:id="@+id/split_play"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="@string/play" />
+
+                    <com.khumam.gbaduo.library.ui.PixelButton
+                        android:id="@+id/split_pack"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/companion_pack" />
+
+                    <com.khumam.gbaduo.library.ui.PixelButton
+                        android:id="@+id/split_settings"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/game_settings" />
+
+                    <com.khumam.gbaduo.library.ui.PixelButton
+                        android:id="@+id/split_favorite"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/favorite_add" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/game_list_box"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="4dp"
+                android:layout_marginBottom="4dp"
+                android:layout_weight="2">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/game_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:overScrollMode="never" />
+            </FrameLayout>
+        </LinearLayout>
+
         <!-- The selected game. -->
         <LinearLayout
             android:id="@+id/info"
@@ -121,6 +225,7 @@
                 android:layout_height="wrap_content" />
 
             <LinearLayout
+                android:id="@+id/tag_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -191,6 +296,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:text="@string/game_settings" />
+
+            <com.khumam.gbaduo.library.ui.PixelButton
+                android:id="@+id/favorite_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="@string/favorite_add" />
         </LinearLayout>
 
         <!-- Control hints, HUD style. -->

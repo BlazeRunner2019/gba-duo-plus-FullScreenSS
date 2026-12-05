@@ -1,12 +1,12 @@
 package com.khumam.gbaduo.library
 
-import android.app.AlertDialog
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import com.khumam.gbaduo.R
 import com.khumam.gbaduo.companion.PackManifest
 import com.khumam.gbaduo.companion.builder.WebCompanionCreation
+import com.khumam.gbaduo.player.PixelMenuDialog
 import com.khumam.gbaduo.settings.PackCatalogActivity
 import com.khumam.gbaduo.storage.GameStorage
 import org.junit.Assert.*
@@ -16,7 +16,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
@@ -28,7 +28,7 @@ import java.io.IOException
 class CompanionMenuIntegrationTest {
     private val entry = RomEntry(Uri.parse("content://fixture/Fixture.gba"), "Fixture.gba", "RAW HEADER", "AE7E")
 
-    private fun menu(matches: List<PackManifest> = emptyList(), check: (LibraryActivity, GameStorage, AlertDialog) -> Unit) {
+    private fun menu(matches: List<PackManifest> = emptyList(), check: (LibraryActivity, GameStorage, PixelMenuDialog) -> Unit) {
         // Exercise the actual menu/callback without starting library scans or a native core.
         val activity = Robolectric.buildActivity(LibraryActivity::class.java).get()
         val storage = GameStorage.forGame(activity.filesDir, Platform.GBA, entry.title, entry.gameCode, 123L)
@@ -36,14 +36,12 @@ class CompanionMenuIntegrationTest {
             "showCompanionDialog", RomEntry::class.java, java.lang.Long.TYPE,
             GameStorage::class.java, List::class.java,
         ).apply { isAccessible = true }.invoke(activity, entry, 123L, storage, matches)
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog() as PixelMenuDialog
         try { check(activity, storage, dialog) } finally { dialog.dismiss() }
     }
 
-    private fun choose(dialog: AlertDialog, label: String) {
-        val list = dialog.listView
-        val index = (0 until list.adapter.count).single { list.adapter.getItem(it).toString() == label }
-        list.performItemClick(null, index, list.adapter.getItemId(index))
+    private fun choose(dialog: PixelMenuDialog, label: String) {
+        dialog.items.single { it.first == label }.second()
     }
 
     private fun deliverResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
@@ -75,16 +73,16 @@ class CompanionMenuIntegrationTest {
     }
 
     @Test fun companionMenuHasOneWebDiscoveryEntryAndNoSeparateCreator() = menu { activity, _, dialog ->
-        val labels = (0 until dialog.listView.adapter.count).map { dialog.listView.adapter.getItem(it).toString() }
+        val labels = dialog.items.map { it.first }
         assertEquals(listOf(activity.getString(R.string.no_pack), activity.getString(R.string.import_pack),
-            activity.getString(R.string.pack_web_get)), labels)
+            activity.getString(R.string.pack_web_get), activity.getString(R.string.plus_packs_manage)), labels)
         assertFalse(labels.any { it.contains("Find and create", ignoreCase = true) || it == activity.getString(R.string.plus_builder_create) })
     }
 
     @Test fun matchingInstalledPackStillAssignsItsOwnId() {
         val pack = PackManifest.parse("""{"id":"fixture-pack","name":"Fixture pack","version":"1.0.0","formatVersion":2,"match":{"gameCode":["AE7E"]},"layout":"layout.json"}""")
         menu(listOf(pack)) { _, storage, dialog ->
-            dialog.listView.performItemClick(null, 1, 1L)
+            dialog.items[1].second()
             assertEquals(pack.id, storage.packId)
         }
     }
@@ -145,7 +143,7 @@ class CompanionMenuIntegrationTest {
             "showCompanionDialog", RomEntry::class.java, java.lang.Long.TYPE,
             GameStorage::class.java, List::class.java,
         ).apply { isAccessible = true }.invoke(activity, entry, 123L, storage, emptyList<PackManifest>())
-        val newer = ShadowAlertDialog.getLatestAlertDialog()
+        val newer = ShadowDialog.getLatestDialog() as PixelMenuDialog
         try {
             choose(newer, activity.getString(R.string.pack_web_get))
             val current = shadowOf(activity).nextStartedActivityForResult

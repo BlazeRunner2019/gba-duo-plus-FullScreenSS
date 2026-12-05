@@ -22,18 +22,42 @@ object NativeCore {
     /** Direct RGBA8888 buffer, [videoWidth] x [videoHeight], valid until the next [unload]. */
     external fun videoBuffer(): ByteBuffer?
 
+    /**
+     * Between frames: the layer probe on or off (GBA only; false when it cannot run). While on, each pixel's alpha in
+     * [videoBuffer] is its depth: which of the game's own layers drew it (0 the backdrop, 255 the nearest sprite).
+     */
+    external fun setLayerDepth(on: Boolean): Boolean
+
+    /**
+     * Calls game.lua's `ambient()` into [out] ([AmbientLook.FIELDS] floats): 1 a look, 0 none here or no hook (the plain
+     * picture), -1 an error (see [lastGameError]).
+     */
+    external fun gameAmbient(out: FloatArray): Int
+
+    /** out[0..1] = how far the game's floor has scrolled since the layer probe came on, in game pixels. */
+    external fun layerWorld(out: IntArray)
+
     /** Video output: 240x160 GBA (up to 400 wide with Wide view), 160x144 GB/GBC; 0 without a core. */
     external fun videoWidth(): Int
 
     /**
-     * Wide view (GBA games only), between frames: draws the game's 240-wide frame in the middle of a
-     * picture [width] wide (even, clamped to 240..400; 240 = off) and returns the width now in effect.
-     * Call [videoWidth] and `GameView.setVideoSize` afterwards. The margins are painted from game.lua's
+     * Wide view (GBA games only), between frames: draws the game's 240x160 frame in the middle of a
+     * picture [width] x [height] (even, clamped to 240..480 and 160..320; 240x160 = off) and returns the width
+     * now in effect. Call [videoWidth], [videoHeight] and `GameView.setVideoSize` afterwards. The margins are painted from game.lua's
      * `wide()` each frame while it holds up; a game with no `wide()` just shows black margins.
      */
-    external fun setWide(width: Int): Int
+    external fun setWide(width: Int, height: Int): Int
 
-    /** Whether the last frame showed painted margins. */
+    /**
+     * Wide view wanted at [width] x [height] (0 x 0: not wanted): while the picture is the game's own 240x160 the
+     * core still asks game.lua whether there is a world to show, so [wideShown] and [wideCoverage] keep answering.
+     */
+    external fun setWideProbe(width: Int, height: Int)
+
+    /** The share (0..1) of the margin area that lies inside the game's map; low in a small room. */
+    external fun wideCoverage(): Float
+
+    /** Whether the last frame showed painted margins (or, at 240x160 with a probe set, would have). */
     external fun wideShown(): Boolean
 
     /** How well game.lua's world predicted the frame's edge columns last frame, 0..1 (for calibration). */
@@ -42,6 +66,9 @@ object NativeCore {
 
     /** Fills [out] (interleaved stereo s16) with as many frames as available; returns frame count. */
     external fun audio(out: ShortArray): Int
+
+    /** Between frames: the rate [audio] delivers samples at (the speaker's rate, nudged by AudioOut's rate control). */
+    external fun setAudioRate(rate: Double)
 
     external fun saveState(path: String): Boolean
     external fun loadState(path: String): Boolean
@@ -70,6 +97,15 @@ object NativeCore {
      * check [lastScriptError] for why.
      */
     external fun loadScript(source: String, packDir: String): Boolean
+
+    /** The manifest variant id both scripts see as `game.variant` from their next load on; null = none. */
+    external fun setGameVariant(id: String?)
+
+    /**
+     * Runs the loaded script's optional `probe()` once (read-only): null when the pack supports the running ROM (or
+     * has no probe), else why not — probe()'s second return value, "" without one, or the error it raised.
+     */
+    external fun probeScript(): String?
 
     /** Calls the loaded script's `update(ui)`; returns its JSON-serialized table, or null on error. */
     external fun tickScript(): String?
@@ -107,7 +143,7 @@ object NativeCore {
      * change the game during this call (the pack has the memory-write permission and the player
      * allowed it); writes are refused at every other time, in native code. False on an error.
      */
-    external fun gameFrame(frame: Long, width: Int, left: Int, mayWrite: Boolean): Boolean
+    external fun gameFrame(frame: Long, width: Int, height: Int, left: Int, top: Int, mayWrite: Boolean): Boolean
 
     /** Reason the last game.lua load or hook call failed, if any. */
     external fun lastGameError(): String?

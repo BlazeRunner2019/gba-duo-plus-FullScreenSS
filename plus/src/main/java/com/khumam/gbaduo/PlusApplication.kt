@@ -1,13 +1,12 @@
 package com.khumam.gbaduo
 
 import android.app.Activity
-import android.app.Application
 import android.os.Bundle
 import android.view.ViewTreeObserver
 import com.khumam.gbaduo.player.singlescreen.SingleScreenWindows
 
-/** The default edition uses the normal Application lifecycle; SS opts into immersive phone windows. */
-class PlusApplication : Application() {
+/** Keeps the official second-screen clock lifecycle (GbaDuoApp); SS also opts into immersive phone windows. */
+class PlusApplication : GbaDuoApp() {
     override fun onCreate() {
         super.onCreate()
         PlusUpgrade.migrate(this)
