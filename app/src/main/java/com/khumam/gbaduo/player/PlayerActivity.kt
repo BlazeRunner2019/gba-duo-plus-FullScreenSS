@@ -130,7 +130,7 @@ class PlayerActivity : Activity() {
             val surface = GameView(this).apply { id = R.id.game_view; preserveEGLContextOnPause = true }
             singleScreen = SingleScreenPlayerHost(this, surface, onKeys = { keys ->
                 if (::input.isInitialized) {
-                    input.setTouchKeys(keys)
+                    input.touchKeys = keys
                     if (input.peekKeys() and directionMask == 0) requestCompanionDraw()
                 }
             }, onMenu = ::showQuickMenu,

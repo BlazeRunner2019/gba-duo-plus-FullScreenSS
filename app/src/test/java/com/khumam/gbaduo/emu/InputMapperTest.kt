@@ -40,10 +40,10 @@ class InputMapperTest {
     @Test fun touchAndGamepadReleaseIndependently() {
         val mapper = InputMapper()
         mapper.onKey(KeyEvent.KEYCODE_DPAD_LEFT, true)
-        mapper.setTouchKeys(GbaKeys.LEFT or GbaKeys.A)
-        mapper.setTouchKeys(0)
+        mapper.touchKeys = GbaKeys.LEFT or GbaKeys.A
+        mapper.touchKeys = 0
         assertEquals(GbaKeys.LEFT, mapper.keys())
-        mapper.setTouchKeys(GbaKeys.A)
+        mapper.touchKeys = GbaKeys.A
         mapper.onKey(KeyEvent.KEYCODE_DPAD_LEFT, false)
         assertEquals(GbaKeys.A, mapper.keys())
         mapper.releaseAll()
@@ -56,9 +56,9 @@ class InputMapperTest {
             GbaKeys.B to KEYCODE_BUTTON_A,
         ))
         val mapper = InputMapper(remapped)
-        mapper.setTouchKeys(GbaKeys.A or (1 shl 15))
+        mapper.touchKeys = GbaKeys.A or (1 shl 15)
         assertEquals(GbaKeys.A, mapper.keys())
-        mapper.setTouchKeys(0)
+        mapper.touchKeys = 0
         mapper.onKey(KEYCODE_BUTTON_A, down = true)
         assertEquals(GbaKeys.B, mapper.keys())
         mapper.onKey(KEYCODE_BUTTON_A, down = false)

@@ -22,6 +22,6 @@ internal class RetainedScriptSnapshot {
 
     private companion object {
         /** Built-in controls the app owns: they follow the live state even while the script's data is stale. */
-        val LIVE_CONTROLS = setOf("_wide", "_wideLabel", "_ambient", "_ambientLabel", "_writePerm", "_writePermLabel")
+        val LIVE_CONTROLS = setOf("_wide", "_wideMode", "_wideLabel", "_ambient", "_ambientLabel", "_writePerm", "_writePermLabel")
     }
 }

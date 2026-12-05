@@ -33,13 +33,13 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
 
     /** `GbaKeys` bits held on the on-screen touch controller; added to the buttons' own. */
     @Volatile var touchKeys = 0
+        // Screen labels are logical GBA buttons; physical controller remapping never changes them.
+        set(value) { field = value and 0x3ff }
 
     @Volatile private var ffHeld = false
     @Volatile private var ffToggled = false
     @Volatile private var touchFastForward = false
 
-    /** Screen labels are logical GBA buttons; physical controller remapping never changes them. */
-    fun setTouchKeys(keys: Int) { touchKeys = keys and 0x3ff }
     fun setTouchFastForward(enabled: Boolean) { touchFastForward = enabled }
 
     private var hotkeyDown = false
