@@ -104,7 +104,7 @@ All thirty companion profiles are version **1.0.0**. The [Builder website](https
 |---|---|
 | Library artwork | Uses the official SteamGridDB picker, image loader and cartridge cover layout. Plus adds local PNG/JPEG/WebP import and no-key Libretro lookup/missing-artwork scraping. Selected covers remain in the shared local cache. [Setup and extension boundary](docs/ARTWORK.md). |
 | RetroAchievements | Retains the official 0.1.8 [rcheevos](https://github.com/RetroAchievements/rcheevos) client and adds encrypted token storage, achievement-list UI and save-state progress sidecars. Account sign-in, ROM recognition and the underlying client come from the official integration. |
-| Achievement presentation | Automatic sign-in/game notices, game image and unlocked/total count; bottom-right unlock popups with a 70% background opacity. Unsupported ROMs show a no-achievements notice. |
+| Achievement presentation | Automatic sign-in/game notices, game image and unlocked/total count; unlock popups at the top centre of the game screen with a 70% background opacity. Unsupported ROMs show a no-achievements notice. |
 | Pixel-art shaders | **xBRZ, HQ2x and ScaleFX**, adapted from the Libretro GLSL shader collection with original notices retained. |
 | Controls | Use the official controller and hotkey mapping. Legacy A/B choices migrate once; an existing saved scheme is preserved. |
 | Companion interaction | Tap-scoped `input.press` sends standard buttons for any matching game. Optional `input.focusUnit(id)` uses pack-owned exact-ROM FE map contracts, with legacy-pack fallback. Input is bounded and physical input cancels it. [Authoring and compatibility](docs/CURSOR-FOCUS.md). |

@@ -7,6 +7,7 @@ import com.khumam.gbaduo.controls.ControlScheme
 import com.khumam.gbaduo.emu.ColorCorrection
 import com.khumam.gbaduo.emu.ColorSettings
 import com.khumam.gbaduo.emu.GbaKeys
+import com.khumam.gbaduo.emu.ShaderChoice
 import com.khumam.gbaduo.emu.ShaderPreset
 import com.khumam.gbaduo.emu.ShaderSettings
 import org.junit.Assert.*
@@ -27,7 +28,7 @@ class PlusUpgradeTest {
     @Test fun freshInstallUsesUpstreamLabelsAndDefaults() {
         PlusUpgrade.migrate(context)
         assertEquals(ControlScheme.DEFAULT, ControlPrefs.load(context))
-        assertEquals(ShaderPreset.OFF, ShaderSettings.default(context))
+        assertEquals(ShaderChoice.Builtin(ShaderPreset.OFF), ShaderSettings.default(context))
         assertEquals(ColorCorrection.OFF, ColorSettings.default(context))
     }
     @Test fun existingPlusKeepsOldPhysicalMappingAndGbaColorsWithoutTouchingSaves() {
@@ -38,29 +39,29 @@ class PlusUpgradeTest {
         PlusUpgrade.migrate(context)
         assertEquals(KeyEvent.KEYCODE_BUTTON_B, ControlPrefs.load(context).buttons[GbaKeys.A])
         assertEquals(KeyEvent.KEYCODE_BUTTON_A, ControlPrefs.load(context).buttons[GbaKeys.B])
-        assertEquals(ShaderPreset.OFF, ShaderSettings.default(context))
+        assertEquals(ShaderChoice.Builtin(ShaderPreset.OFF), ShaderSettings.default(context))
         assertEquals(ColorCorrection.GBA, ColorSettings.default(context))
         assertArrayEquals(byteArrayOf(9, 2, 7), save.readBytes())
         assertEquals("gba_color", old.getString("shader_id", null))
-        ShaderSettings.setDefault(context, ShaderPreset.XBRZ)
+        ShaderSettings.setDefault(context, ShaderChoice.Builtin(ShaderPreset.XBRZ))
         PlusUpgrade.migrate(context)
-        assertEquals(ShaderPreset.XBRZ, ShaderSettings.default(context))
+        assertEquals(ShaderChoice.Builtin(ShaderPreset.XBRZ), ShaderSettings.default(context))
     }
     @Test fun swappedMappingAndPlusShaderSurvive() {
         context.getSharedPreferences("player", 0).edit().putBoolean("swap_ab", true).putString("shader_id", "scalefx").commit()
         PlusUpgrade.migrate(context)
         assertEquals(KeyEvent.KEYCODE_BUTTON_A, ControlPrefs.load(context).buttons[GbaKeys.A])
-        assertEquals(ShaderPreset.SCALEFX, ShaderSettings.default(context))
+        assertEquals(ShaderChoice.Builtin(ShaderPreset.SCALEFX), ShaderSettings.default(context))
     }
     @Test fun existingNewChoicesWinOverLegacyPreferences() {
         context.getSharedPreferences("player", 0).edit().putBoolean("swap_ab", true).putString("shader_id", "gba_color").commit()
         val custom = ControlScheme.DEFAULT.copy(buttons = ControlScheme.DEFAULT.buttons + (GbaKeys.A to KeyEvent.KEYCODE_BUTTON_X))
         ControlPrefs.save(context, custom)
-        ShaderSettings.setDefault(context, ShaderPreset.HQ2X)
+        ShaderSettings.setDefault(context, ShaderChoice.Builtin(ShaderPreset.HQ2X))
         ColorSettings.setDefault(context, ColorCorrection.GBC)
         PlusUpgrade.migrate(context)
         assertEquals(custom, ControlPrefs.load(context))
-        assertEquals(ShaderPreset.HQ2X, ShaderSettings.default(context))
+        assertEquals(ShaderChoice.Builtin(ShaderPreset.HQ2X), ShaderSettings.default(context))
         assertEquals(ColorCorrection.GBC, ColorSettings.default(context))
     }
     @Test fun retiredSwapFlagCannotChangeControllerMappingAfterMigration() {

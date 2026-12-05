@@ -43,6 +43,12 @@ internal class SingleScreenPlayerHost(
         private set
     internal val screensSwapped get() = screenMode == ScreenMode.COMPANION_FIRST
     internal val companionVisible get() = companionFrame.visibility == VISIBLE
+    /** The player's choice; it takes effect only while a companion pack is running. */
+    internal var touchControlsHidden = displayPreferences.getBoolean("touch_controls_hidden", true)
+        private set
+    private var companionPackActive = false
+    /** Screens fill the window and only Menu and Swap stay on screen. */
+    internal val fillsScreen get() = companionPackActive && touchControlsHidden
     private var companionAttached = false
     private val held = HashMap<Control, Int>()
     private val controls = Control.entries.associateWith { control ->
@@ -90,6 +96,7 @@ internal class SingleScreenPlayerHost(
         controls.forEach { (control, view) -> view.isEnabled = control in listOf(Control.MENU, Control.THEME, Control.SWAP); addView(view) }
         applyScreenMode()
         applyTheme()
+        applyControlVisibility()
     }
 
     fun setGameAspect(ratio: Float) {
@@ -122,6 +129,30 @@ internal class SingleScreenPlayerHost(
         companionFrame.removeAllViews()
         companionFrame.addView(companionView(context, owner, controller), FrameLayout.LayoutParams(-1, -1))
         companionAttached = true
+    }
+
+    /** A companion pack is showing: hide the touch controls if the player chose to. */
+    fun setCompanionPackActive(active: Boolean) {
+        if (active == companionPackActive) return
+        companionPackActive = active
+        applyControlVisibility()
+    }
+
+    fun setTouchControlsHidden(hidden: Boolean) {
+        if (hidden == touchControlsHidden) return
+        touchControlsHidden = hidden
+        displayPreferences.edit().putBoolean("touch_controls_hidden", hidden).apply()
+        applyControlVisibility()
+    }
+
+    private fun applyControlVisibility() {
+        releaseControls()
+        val fill = fillsScreen
+        controls.forEach { (control, view) ->
+            view.visibility = if (!fill || control == Control.MENU || control == Control.SWAP) VISIBLE else GONE
+        }
+        requestLayout()
+        invalidate()
     }
 
     fun releaseControls() {
@@ -177,6 +208,15 @@ internal class SingleScreenPlayerHost(
 
     internal fun controlView(control: Control): TouchControlView = controls.getValue(control)
 
+    /** The game screen (the virtual top screen) in this view's coordinates; null before the first layout. */
+    internal fun gameScreenBounds(): android.graphics.Rect? {
+        if (width == 0 || height == 0) return null
+        val area = arrangement.gameArea
+        val x = paddingLeft + area.x.roundToInt()
+        val y = paddingTop + area.y.roundToInt()
+        return android.graphics.Rect(x, y, x + area.width.roundToInt(), y + area.height.roundToInt())
+    }
+
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         setPadding(0, 0, 0, 0)
         val cutoutTop = insets.displayCutout?.safeInsetTop?.toFloat() ?: 0f
@@ -209,7 +249,7 @@ internal class SingleScreenPlayerHost(
         val h = MeasureSpec.getSize(heightMeasureSpec)
         setMeasuredDimension(w, h)
         val base = SingleScreenLayout.arrange(w.toFloat(), h.toFloat(), resources.displayMetrics.density,
-            gameAspect, portraitTopInset, screensSwapped, gameOnly = screenMode == ScreenMode.GAME_ONLY)
+            gameAspect, portraitTopInset, screensSwapped, gameOnly = screenMode == ScreenMode.GAME_ONLY, fill = fillsScreen)
         arrangement = SingleScreenLayout.withDisplayOptions(base, nativeWidth, nativeHeight, aspect, integerScaling, wideView)
         fun measure(view: View, rect: SingleScreenLayout.Rect) = view.measure(
             MeasureSpec.makeMeasureSpec(rect.width.roundToInt(), MeasureSpec.EXACTLY),
@@ -217,7 +257,7 @@ internal class SingleScreenPlayerHost(
         measure(gameFrame, arrangement.game)
         // Keep the hidden companion's last viewport and composition intact.
         if (companionVisible) measure(companionFrame, arrangement.companion)
-        controls.forEach { (control, view) -> measure(view, arrangement.controls.getValue(control)) }
+        controls.forEach { (control, view) -> if (view.visibility != GONE) measure(view, arrangement.controls.getValue(control)) }
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -228,7 +268,7 @@ internal class SingleScreenPlayerHost(
         }
         place(gameFrame, arrangement.game)
         if (companionVisible) place(companionFrame, arrangement.companion)
-        controls.forEach { (control, view) -> place(view, arrangement.controls.getValue(control)) }
+        controls.forEach { (control, view) -> if (view.visibility != GONE) place(view, arrangement.controls.getValue(control)) }
         invalidate()
     }
 

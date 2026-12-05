@@ -6,6 +6,8 @@ import com.khumam.gbaduo.companion.Actions
 import com.khumam.gbaduo.companion.Binding
 import com.khumam.gbaduo.companion.ScopedValues
 import com.khumam.gbaduo.companion.Widget
+import com.khumam.gbaduo.companion.WidgetMeta
+import com.khumam.gbaduo.companion.ZoomSpec
 import com.khumam.gbaduo.companion.style.ComputedStyle
 import com.khumam.gbaduo.companion.style.CssParser
 import com.khumam.gbaduo.companion.style.CssWarning
@@ -41,6 +43,9 @@ class CompanionTree(
     private val dirty = LinkedHashSet<CompanionNode>()
 
     private val uiState = LinkedHashMap<String, Any?>()
+
+    /** The zoomable boxes' specs by UI key, so the `zoom` action knows each one's limits. */
+    private val zoomSpecs = HashMap<String, ZoomSpec>()
     private val history = HashMap<String, ArrayDeque<String>>()
     private val initialPages = HashMap<String, String>()
     private var snapshot: Any? = null
@@ -132,6 +137,16 @@ class CompanionTree(
                     if (previous != null) setUi(action.state, previous)
                 }
                 is Action.Call -> calls += Action.Call(action.name, action.args.map { actionValue(it, context) })
+                is Action.Zoom -> {
+                    val spec = zoomSpecs[action.state] ?: ZoomSpec(state = action.state)
+                    val current = (uiState[action.state] as? Number)?.toFloat() ?: spec.min
+                    val next = when (action.step) {
+                        "in" -> current * ZOOM_STEP
+                        "out" -> current / ZOOM_STEP
+                        else -> spec.min
+                    }.coerceIn(spec.min, spec.max)
+                    setUi(action.state, (next * 100f).toInt() / 100f)
+                }
             }
         }
         if (changed) {
@@ -158,13 +173,7 @@ class CompanionTree(
     }
 
     /** For `:pressed`. */
-    fun setPressed(node: CompanionNode, pressed: Boolean) {
-        val states = if (pressed) node.style.states + PseudoState.PRESSED else node.style.states - PseudoState.PRESSED
-        if (states == node.style.states) return
-        node.style.states = states
-        markDirty(node)
-        flush()
-    }
+    fun setPressed(node: CompanionNode, pressed: Boolean) = setState(node, PseudoState.PRESSED, pressed)
 
     // ---- building ---------------------------------------------------------------
 
@@ -179,6 +188,7 @@ class CompanionTree(
         is Widget.Image -> "image"
         is Widget.Spacer -> "spacer"
         is Widget.ItemList -> "list"
+        is Widget.Input -> "input"
         is Widget.Box -> "box"
     }
 
@@ -204,6 +214,8 @@ class CompanionTree(
         attach(node, parent)
         bindCommon(node, widget)
         if (meta.onClick.isNotEmpty()) bindClick(node, meta.onClick)
+        if (meta.draggable || meta.onDrop.isNotEmpty()) bindDragDrop(node, meta)
+        meta.zoom?.let { bindZoom(node, it) }
 
         when (widget) {
             is Widget.Column -> widget.children.forEach { inflate(it, node) }
@@ -219,6 +231,7 @@ class CompanionTree(
             is Widget.Spacer -> Unit
             is Widget.Bar -> buildBar(node, widget)
             is Widget.ItemList -> buildList(node, widget)
+            is Widget.Input -> buildInput(node, widget)
             is Widget.Tabs -> buildTabs(node, widget)
             is Widget.Pages -> buildPages(node, widget)
         }
@@ -256,10 +269,79 @@ class CompanionTree(
         }
     }
 
+    private fun bindZoom(node: CompanionNode, spec: ZoomSpec) {
+        zoomSpecs[spec.state] = spec
+        val zoom = ZoomState(spec) { scale -> setUiValue(spec.state, scale) }
+        node.zoom = zoom
+        node.bindings += { _ -> zoom.setTarget((uiState[spec.state] as? Number)?.toFloat() ?: spec.min) }
+    }
+
     private fun bindClick(node: CompanionNode, actions: List<Action>) {
         var context: Any? = null
         node.bindings += { ctx -> context = ctx }
         node.onClick = { perform(actions, context) }
+    }
+
+    /** The binding context of a drop: the dragged payload as `{drag}`, then the drop target's own data. */
+    private fun dropContext(payload: Any?, target: Any?): Any? =
+        ScopedValues(item = mapOf("drag" to payload), index = (target as? ScopedValues)?.index ?: 0, root = target)
+
+    private fun bindDragDrop(node: CompanionNode, meta: WidgetMeta) {
+        var context: Any? = null
+        node.bindings += { ctx ->
+            context = ctx
+            if (meta.draggable) node.draggable = meta.dragIf?.let { Binding.isTruthy(Binding.resolve(it, ctx)) } ?: true
+        }
+        if (meta.draggable) node.dragPayload = { payloadValue(meta.drag, context) }
+        if (meta.onDrop.isNotEmpty()) node.onDrop = { payload -> perform(meta.onDrop, dropContext(payload, context)) }
+    }
+
+    /** A drag payload with its `{binding}` placeholders resolved, inside objects and lists too. */
+    private fun payloadValue(value: Any?, context: Any?): Any? = when (value) {
+        is Map<*, *> -> value.entries.associate { (k, v) -> k to payloadValue(v, context) }
+        is List<*> -> value.map { payloadValue(it, context) }
+        else -> actionValue(value, context)
+    }
+
+    /** For `:dragging` (the widget being dragged). */
+    fun setDragging(node: CompanionNode, dragging: Boolean) = setState(node, PseudoState.DRAGGING, dragging)
+
+    /** For `:drop-over` (the widget a drag is over, if it takes drops). */
+    fun setDropOver(node: CompanionNode, over: Boolean) = setState(node, PseudoState.DROP_OVER, over)
+
+    private fun setState(node: CompanionNode, state: PseudoState, on: Boolean) {
+        val states = if (on) node.style.states + state else node.style.states - state
+        if (states == node.style.states) return
+        node.style.states = states
+        markDirty(node)
+        flush()
+    }
+
+    private fun buildInput(node: CompanionNode, widget: Widget.Input) {
+        var context: Any? = null
+        val input = InputState(
+            placeholder = widget.placeholder,
+            maxLength = widget.maxLength,
+            onChange = { text -> setUiValue(widget.state, text.take(widget.maxLength)) },
+            onSubmit = { text ->
+                val target = context
+                perform(widget.onSubmit, ScopedValues(item = mapOf("text" to text), index = (target as? ScopedValues)?.index ?: 0, root = target))
+            },
+        )
+        input.text = uiState[widget.state]?.toString().orEmpty()
+        node.input = input
+        node.bindings += { ctx ->
+            context = ctx
+            input.text = uiState[widget.state]?.toString().orEmpty()
+        }
+    }
+
+    /** Sets one UI key to [value] as it is (no `{binding}` expansion: this is what the player typed). */
+    private fun setUiValue(key: String, value: Any?) {
+        if (key in uiState && uiState[key] == value) return
+        uiState[key] = value
+        rebind()
+        onUiChange(ui)
     }
 
     private fun setBound(node: CompanionNode, declarations: List<Declaration>) {
@@ -419,6 +501,9 @@ class CompanionTree(
     companion object {
         /** The snapshot key bindings read UI state from (`$ui.page`). */
         const val UI_KEY = "ui"
+
+        /** One `zoom: in` / `out` step. */
+        const val ZOOM_STEP = 1.5f
         private const val MAX_HISTORY = 32
         private val WHOLE_BINDING = Regex("^\\{([^{}]+)\\}$")
 

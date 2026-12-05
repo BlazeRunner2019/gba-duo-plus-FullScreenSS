@@ -17,6 +17,7 @@ internal class SingleScreenSkin(private val density: Float) {
         canvas.drawColor(if (darkTheme) Color.rgb(25, 28, 31) else SHELL)
         frame(canvas, layout.game)
         if (!layout.gameOnly) frame(canvas, layout.companion)
+        if (layout.logo.width <= 0f || layout.logo.height <= 0f) return
 
         val logoSize = min(12f * density, min(layout.logo.width * .18f, layout.logo.height * .34f))
         val logoY = layout.logo.y + logoSize * 1.6f

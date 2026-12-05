@@ -378,6 +378,19 @@ static void c_work_is_charged_to_the_budget(void) {
     }
 }
 
+/* mem.read over 64 KB is an error, not a quietly shorter string. */
+static void mem_read_over_the_cap_errors(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    load("function update() return { n = #mem.read(0x02000000, 65537) } end");
+    char* r = gbaduo_script_tick();
+    CHECK(r == NULL && strstr(gbaduo_script_last_error(), "65536 bytes at most") != NULL);
+    free(r);
+    load("function update() return { n = #mem.read(0x02000000, 0), m = #mem.read(0x02000000, -5) } end");
+    r = gbaduo_script_tick();
+    CHECK(json_has(r, "\"n\":0") && json_has(r, "\"m\":0"));
+    free(r);
+}
+
 /* Wall-clock cap: a few slow instructions (big string.rep) can't hold the thread either. */
 static void slow_ticks_hit_the_time_limit(void) {
     fake_reset(GBADUO_BUS_GBA);
@@ -541,6 +554,105 @@ static void game_load_failure_leaves_companion_alone(void) {
     free(tick);
 }
 
+/* ---- gfx.layers ------------------------------------------------------------------- */
+
+/* the wide view's colours: each 5-bit channel widened by repeating its top bits */
+static uint32_t argb_wide(uint16_t c) {
+    uint32_t r = c & 31, g = c >> 5 & 31, b = c >> 10 & 31;
+    return 0xFF000000u | (r << 3 | r >> 2) << 16 | (g << 3 | g >> 2) << 8 | (b << 3 | b >> 2);
+}
+
+static void layers_renders_the_live_map(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    const uint32_t GRID = 0x02010000, MT = 0x02011000, TILES = 0x02012000, PAL = 0x02013000;
+    poke16(PAL + 2, 0x001F);                                  /* index 1: red */
+    poke16(PAL + 4, 0x03E0);                                  /* index 2: green */
+    for (int i = 0; i < 32; i++) { gbaduo_bus_write8(TILES + 32 + (uint32_t) i, 0x11); gbaduo_bus_write8(TILES + 64 + (uint32_t) i, 0x22); }
+    for (int i = 0; i < 4; i++) { poke16(MT + 1 * 8 + (uint32_t) i * 2, 1); poke16(MT + 2 * 8 + (uint32_t) i * 2, 2); }
+    poke16(GRID, 1);                                          /* u32 cell (0,0): metatile 1 */
+    poke16(GRID + 4, 2);                                      /* (1,0): metatile 2 */
+    const char* src =
+        "function update() return { k = gfx.layers{ x = 0, y = 0, width = 48, height = 16, palette = 0x02013000,"
+        " layers = { { grid = 0x02010000, cellBytes = 4, stride = 4, gridW = 2, gridH = 1, idMask = 0xFFF,"
+        " metatiles = 0x02011000, tiles = 0x02012000 } } } } end";
+    load(src);
+    char* r = gbaduo_script_tick();
+    int w = 0, h = 0;
+    uint32_t* px = image_of(r, &w, &h);
+    CHECK(px != NULL && w == 48 && h == 16);
+    if (px) {
+        CHECK(px[0] == argb_wide(0x001F));                        /* metatile 1 */
+        CHECK(px[16] == argb_wide(0x03E0));                       /* metatile 2 */
+        CHECK(px[32] == 0u && px[47] == 0u);                 /* outside the grid: transparent */
+        free(px);
+    }
+    char key1[32] = {0};
+    if (r) sscanf(strstr(r, "gfx:"), "%12[^\"]", key1);
+    free(r);
+    r = gbaduo_script_tick();                                 /* nothing changed: the same picture, the same key */
+    CHECK(r != NULL && strstr(r, key1) != NULL);
+    free(r);
+    poke16(GRID, 2);                                          /* the map changes: another key */
+    r = gbaduo_script_tick();
+    CHECK(r != NULL && strstr(r, key1) == NULL);
+    free(r);
+
+    /* scale 2: every output pixel is the world pixel at the centre of its 2x2 block. */
+    load("function update() return { k = gfx.layers{ x = 0, y = 0, width = 16, height = 8, scale = 2, palette = 0x02013000,"
+         " layers = { { grid = 0x02010000, cellBytes = 4, stride = 4, gridW = 2, gridH = 1, idMask = 0xFFF,"
+         " metatiles = 0x02011000, tiles = 0x02012000 } } } } end");
+    r = gbaduo_script_tick();
+    px = image_of(r, &w, &h);
+    CHECK(px != NULL && w == 16 && h == 8);
+    if (px) {
+        CHECK(px[0] == argb_wide(0x03E0));                        /* world x 1 is metatile 2 (the grid was changed above) */
+        CHECK(px[7] == argb_wide(0x03E0) && px[8] == argb_wide(0x03E0));
+        free(px);
+    }
+    free(r);
+
+    /* idShift: u16 cells holding metatile * 4 (Fire Emblem's maps) are divided back down. */
+    poke16(0x02014000, 1 * 4);
+    poke16(0x02014002, 2 * 4);
+    load("function update() return { k = gfx.layers{ x = 0, y = 0, width = 32, height = 16, palette = 0x02013000,"
+         " layers = { { grid = 0x02014000, stride = 2, gridW = 2, gridH = 1, idMask = 0xFFFF, idShift = 2,"
+         " metatiles = 0x02011000, tiles = 0x02012000 } } } } end");
+    r = gbaduo_script_tick();
+    px = image_of(r, &w, &h);
+    CHECK(px != NULL && w == 32 && h == 16);
+    if (px) {
+        CHECK(px[0] == argb_wide(0x001F));                        /* 4 >> 2: metatile 1 */
+        CHECK(px[16] == argb_wide(0x03E0));                       /* 8 >> 2: metatile 2 */
+        free(px);
+    }
+    free(r);
+}
+
+static void layers_rejects_bad_arguments(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    const char* L1 = "layers = { { grid = 0x02010000, stride = 4, gridW = 2, gridH = 1, idMask = 0xFFF, metatiles = 0x02011000, tiles = 0x02012000 } }";
+    const char* bad[] = {
+        "gfx.layers{ x = 0, y = 0, width = 600, height = 8, palette = 0, %s }",
+        "gfx.layers{ x = 0, y = 0, width = 8, height = 8, scale = 9, palette = 0, %s }",
+        "gfx.layers{ x = 0, y = 0, width = 8, height = 8, palette = 0 }",              /* no layers */
+        "gfx.layers{ x = 0, y = 0, width = 8, height = 8, palette = 0, layers = {} }",
+        "gfx.layers{ x = 0, y = 0, width = 8, height = 8, palette = 0, layers = { { grid = 0 } } }",
+        "gfx.layers{ x = 0, y = 0, width = 8, height = 8, palette = 0, layers = { { grid = 0x02010000, stride = 4, gridW = 2,"
+        " gridH = 1, idMask = 0xFFF, idShift = 5, metatiles = 0x02011000, tiles = 0x02012000 } } }",   /* idShift is 0 to 4 */
+        "gfx.layers{ x = 0, y = 0, width = 8, height = 8, palette = 0, layers = { { grid = 0x02010000, stride = 4, gridW = 2,"
+        " gridH = 1, idMask = 0xFFF, idShift = -1, metatiles = 0x02011000, tiles = 0x02012000 } } }",
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        char call[512], src[640];
+        snprintf(call, sizeof(call), bad[i], L1);
+        snprintf(src, sizeof(src), "actions = {} function actions.go() %s end", call);
+        load(src);
+        char* r = action("go", 0);
+        CHECK(r == NULL && strstr(gbaduo_script_last_error(), "gfx.layers") != NULL);
+        free(r);
+    }
+}
+
 /* ---- game.lua hooks: frame() and wide() -------------------------------------------- */
 
 static void gload(const char* source) {
@@ -569,10 +681,99 @@ static void has_hooks_only_when_defined(void) {
     CHECK(!gbaduo_game_has("frame"));
 }
 
+/* A GBA header: title "POKEMON FIRE", code BPRE, software version 1. */
+static void fake_gba_header(void) {
+    static uint8_t header[0xC0];
+    memset(header, 0, sizeof(header));
+    memcpy(&header[0xA0], "POKEMON FIRE", 12);
+    memcpy(&header[0xAC], "BPRE", 4);
+    header[0xBC] = 1;
+    fake_set_rom(header, sizeof(header));
+    fake_crc32 = 0xDD88761Cu;
+}
+
+static void game_table_names_the_rom(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    fake_gba_header();
+    load("actions = {}\n"
+         "function update() return { code = game.code, title = game.title, version = game.version,\n"
+         "  crc = string.format('%08x', game.crc32), platform = game.platform } end\n");
+    char* tick = gbaduo_script_tick();
+    CHECK(json_has(tick, "\"code\":\"BPRE\""));
+    CHECK(json_has(tick, "\"title\":\"POKEMON FIRE\""));
+    CHECK(json_has(tick, "\"version\":1"));
+    CHECK(json_has(tick, "\"crc\":\"dd88761c\""));
+    CHECK(json_has(tick, "\"platform\":\"gba\""));
+    free(tick);
+
+    /* no variant picked: game.variant is nil */
+    load("actions = {}\nfunction update() return { variant = game.variant or 'none' } end\n");
+    tick = gbaduo_script_tick();
+    CHECK(json_has(tick, "\"variant\":\"none\""));
+    free(tick);
+
+    /* the app's pick reaches the next load as game.variant; a bad id counts as none */
+    gbaduo_script_set_variant("us11");
+    load("actions = {}\nfunction update() return { variant = game.variant or 'none' } end\n");
+    char* picked = gbaduo_script_tick();
+    CHECK(json_has(picked, "\"variant\":\"us11\""));
+    free(picked);
+    gbaduo_script_set_variant("../evil");
+    load("actions = {}\nfunction update() return { variant = game.variant or 'none' } end\n");
+    picked = gbaduo_script_tick();
+    CHECK(json_has(picked, "\"variant\":\"none\""));
+    free(picked);
+    gbaduo_script_set_variant(NULL);
+
+    /* game.lua's sandbox has it too */
+    gload("function frame() if game.code == 'BPRE' and game.version == 1 then mem.write8(0x02000000, 9) end end\n");
+    CHECK(gbaduo_game_frame(1, 240, 160, 0, 0, true));
+    CHECK(fake_peek(0x02000000) == 9);
+    gbaduo_game_unload();
+    gbaduo_script_unload();
+}
+
+static void probe_says_whether_the_rom_fits(void) {
+    char reason[64];
+    fake_reset(GBADUO_BUS_GBA);
+    fake_gba_header();
+
+    load("x = 1\n"); /* no probe(): supported */
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 1);
+
+    load("function probe() return game.code == 'BPRE' end\n");
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 1);
+
+    load("function probe() return false, 'needs Rev 0, this is Rev ' .. game.version end\n");
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 0);
+    CHECK(strcmp(reason, "needs Rev 0, this is Rev 1") == 0);
+
+    load("function probe() return nil end\n"); /* no reason given */
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 0);
+    CHECK(reason[0] == '\0');
+
+    load("function probe() error('bad table') end\n");
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == -1);
+    CHECK(strstr(gbaduo_script_last_error(), "bad table") != NULL);
+
+    /* read-only */
+    load("function probe() local ok = mem.write8(0x02000010, 5); return true end\n");
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 1);
+    CHECK(fake_peek(0x02000010) == 0);
+
+    /* a long reason is cut, not overrun */
+    load("function probe() return false, string.rep('x', 500) end\n");
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 0);
+    CHECK(strlen(reason) == sizeof(reason) - 1);
+
+    gbaduo_script_unload();
+    CHECK(gbaduo_script_probe(reason, sizeof(reason)) == 1);
+}
+
 static void frame_receives_view(void) {
     fake_reset(GBADUO_BUS_GBA);
     gload("function frame(v) mem.write32(0x02000000, v.frame); mem.write16(0x02000004, v.width); mem.write16(0x02000006, v.left) end\n");
-    CHECK(gbaduo_game_frame(123456, 320, 40, true));
+    CHECK(gbaduo_game_frame(123456, 320, 160, 40, 0, true));
     CHECK(peek32(0x02000000) == 123456u);
     CHECK(peek32(0x02000004) == (320u | 40u << 16));
     gbaduo_game_unload();
@@ -585,7 +786,7 @@ static void writes_refused_outside_frame(void) {
           "function wide() mem.write8(0x02000012, 1) end\n");
     CHECK(fake_writes == 0);
     struct WideWorld w;
-    CHECK(!gbaduo_game_wide(320, 40, 1.0f, &w));
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
     CHECK(fake_writes == 0);
     gbaduo_game_unload();
 }
@@ -593,10 +794,10 @@ static void writes_refused_outside_frame(void) {
 static void frame_writes_need_the_window(void) {
     fake_reset(GBADUO_BUS_GBA);
     gload("function frame() mem.write8(0x02000020, 7) end\n");
-    CHECK(gbaduo_game_frame(1, 240, 0, false));
+    CHECK(gbaduo_game_frame(1, 240, 160, 0, 0, false));
     CHECK(fake_peek(0x02000020) == 0);
     CHECK(fake_writes == 0);
-    CHECK(gbaduo_game_frame(2, 240, 0, true));
+    CHECK(gbaduo_game_frame(2, 240, 160, 0, 0, true));
     CHECK(fake_peek(0x02000020) == 7);
     gbaduo_game_unload();
 }
@@ -604,12 +805,12 @@ static void frame_writes_need_the_window(void) {
 static void frame_write_cap(void) {
     fake_reset(GBADUO_BUS_GBA);
     gload("function frame() for i = 0, 4 do mem.write(0x02000100 + i * 64, string.rep('\\1', 64)) end end\n");
-    CHECK(gbaduo_game_frame(1, 240, 0, true));
+    CHECK(gbaduo_game_frame(1, 240, 160, 0, 0, true));
     CHECK(fake_writes == SCRIPT_WRITE_MAX_PER_FRAME);
     CHECK(fake_peek(0x02000100 + 3 * 64) == 1);
     CHECK(fake_peek(0x02000100 + 4 * 64) == 0);
     /* The allowance is per frame: the next frame writes again. */
-    CHECK(gbaduo_game_frame(2, 240, 0, true));
+    CHECK(gbaduo_game_frame(2, 240, 160, 0, 0, true));
     CHECK(fake_writes == 2 * SCRIPT_WRITE_MAX_PER_FRAME);
     gbaduo_game_unload();
 }
@@ -621,7 +822,7 @@ static void wide_returns_world(void) {
           "  split = 640, tiles = 0x06000000, palette = 0x05000000 } end\n");
     struct WideWorld w;
     memset(&w, 0, sizeof(w));
-    CHECK(gbaduo_game_wide(320, 40, 1.0f, &w));
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
     CHECK(w.x == -5 && w.y == 7);
     CHECK(w.grid == 0x02000000u && w.gridW == 3 && w.gridH == 2 && w.idMask == 0x3FF);
     CHECK(w.border == 0x02001000u && w.borderW == 2 && w.borderH == 2);
@@ -633,19 +834,158 @@ static void wide_returns_world(void) {
     /* The view reaches Lua. */
     gload("function wide(v) return { x = v.width, y = v.left, split = math.floor(v.match * 100), grid = 0, gridW = 1, gridH = 1,\n"
           "  idMask = 0, border = 0, borderW = 1, borderH = 1, metatiles = 0, metatiles2 = 0, tiles = 0, palette = 0 } end\n");
-    CHECK(gbaduo_game_wide(320, 40, 0.5f, &w));
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 0.5f, &w));
     CHECK(w.x == 320 && w.y == 40 && w.split == 50);
     CHECK(w.borderShift == 0 && w.undefinedId == -1); /* both optional */
+
+    /* A layered world: idShift reaches the layer (0 when left out), and out-of-range shifts are refused. */
+    gload("function wide() return { x = 0, y = 0, palette = 0x05000000, layers = {\n"
+          "  { grid = 0x02000000, stride = 2, gridW = 2, gridH = 1, idMask = 0xFFFF, idShift = 2, metatiles = 0x02002000, tiles = 0x06000000 },\n"
+          "  { grid = 0x02001000, stride = 2, gridW = 2, gridH = 1, idMask = 0xFFFF, metatiles = 0x02002000, tiles = 0x06000000 } } } end\n");
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    CHECK(w.layerCount == 2 && w.layers[0].idShift == 2 && w.layers[1].idShift == 0);
+    gload("function wide() return { x = 0, y = 0, palette = 0x05000000, layers = {\n"
+          "  { grid = 0x02000000, stride = 2, gridW = 2, gridH = 1, idMask = 0xFFFF, idShift = 5, metatiles = 0x02002000, tiles = 0x06000000 } } } end\n");
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    gbaduo_game_unload();
+}
+
+static void wide_markers_are_read_and_checked(void) {
+    struct WideWorld w;
+    const char* base = "x = 0, y = 0, grid = 0, gridW = 1, gridH = 1, idMask = 0, border = 0, borderW = 1, borderH = 1,\n"
+                       "  metatiles = 0, metatiles2 = 0, split = 0, tiles = 0, palette = 0";
+    char src[512];
+    memset(&w, 0, sizeof(w));
+    snprintf(src, sizeof(src), "function wide() return { %s, markers = { { x = -20, y = 33, kind = 2 }, { x = 5, y = 6, kind = 4 } } } end\n", base);
+    gload(src);
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    CHECK(w.markerCount == 2 && w.markers[0].x == -20 && w.markers[0].y == 33 && w.markers[0].kind == 2 && w.markers[1].kind == 4);
+    snprintf(src, sizeof(src), "function wide() return { %s } end\n", base);
+    gload(src);
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w) && w.markerCount == 0); /* optional */
+    snprintf(src, sizeof(src), "function wide() return { %s, markers = { { x = 3, y = 4, kind = 1, tiles = 0x08001000, palette = 0x08002000, w = 16, h = 32, hflip = 1 } } } end\n", base);
+    gload(src);
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    CHECK(w.markers[0].tiles == 0x08001000u && w.markers[0].palette == 0x08002000u && w.markers[0].w == 16 && w.markers[0].h == 32 && w.markers[0].hflip == 1);
+    snprintf(src, sizeof(src), "function wide() return { %s, markers = { { x = 3, y = 4, kind = 1, tiles = 0x08001000, w = 16, h = 32 } } } end\n", base);
+    gload(src);
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));                       /* a sprite needs a palette */
+    CHECK(strstr(gbaduo_game_last_error(), "palette") != NULL);
+    snprintf(src, sizeof(src), "function wide() return { %s, markers = { { x = 1, y = 2, kind = 9 } } } end\n", base);
+    gload(src);
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));                       /* an unknown kind is an error */
+    CHECK(strstr(gbaduo_game_last_error(), "kind") != NULL);
+    snprintf(src, sizeof(src), "function wide() local m = {} for i = 1, 65 do m[i] = { x = i, y = i, kind = 1 } end return { %s, markers = m } end\n", base);
+    gload(src);
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));                       /* at most 64 */
+    CHECK(strstr(gbaduo_game_last_error(), "markers") != NULL);
+    gbaduo_game_unload();
+}
+
+/* ambient(): the pack's look. Absent fields keep their defaults (a look that changes nothing); a bad one is an error. */
+static void ambient_hook_reads_the_look(void) {
+    float look[AMB_FIELDS];
+    gload("function ambient() return { saturation = 1.1, tint = { 1.02, 1.0, 0.97 }, shadow = 0.5, clouds = 0.3 } end\n");
+    CHECK(gbaduo_game_has("ambient"));
+    CHECK(gbaduo_game_ambient(look) == 1);
+    CHECK(look[AMB_SATURATION] > 1.09f && look[AMB_SATURATION] < 1.11f && look[AMB_CONTRAST] == 1.0f);
+    CHECK(look[AMB_TINT_B] > 0.96f && look[AMB_TINT_B] < 0.98f && look[AMB_SHADOW] == 0.5f && look[AMB_VIGNETTE] == 0.0f);
+    CHECK(look[AMB_CLOUD_SIZE] == 150.0f && look[AMB_SHADOW_LENGTH] == 8.0f);
+    gbaduo_game_unload();
+
+    gload("function ambient() return nil end\n");                   /* the plain picture here */
+    CHECK(gbaduo_game_ambient(look) == 0 && strlen(gbaduo_game_last_error()) == 0);
+    gbaduo_game_unload();
+
+    gload("function ambient() return { saturation = 9 } end\n");
+    CHECK(gbaduo_game_ambient(look) == -1 && strstr(gbaduo_game_last_error(), "saturation") != NULL);
+    gbaduo_game_unload();
+
+    gload("function ambient() return { tint = { 1, 1 } } end\n");
+    CHECK(gbaduo_game_ambient(look) == -1 && strstr(gbaduo_game_last_error(), "tint") != NULL);
+    gbaduo_game_unload();
+
+    gload("function wide() return nil end\n");                      /* no hook: no look */
+    CHECK(!gbaduo_game_has("ambient") && gbaduo_game_ambient(look) == 0);
+    gbaduo_game_unload();
+}
+
+static void wide_chunk_layers_are_read_and_checked(void) {
+    struct WideWorld w;
+    memset(&w, 0, sizeof(w));
+    gload("function wide() return { x = 5, y = -6, palette = 0x05000000, layers = {\n"
+          "  { chunks = 0x08001000, chunkW = 5, chunkH = 4, chunkCodec = 1, tiles = 0x06000000, dx = 192, dy = 190, trimBounds = 1 },\n"
+          "  { chunks = 0x08002000, chunkW = 2, chunkH = 2, tiles = 0x06004000 } } } end\n");
+    CHECK(gbaduo_game_wide(480, 320, 120, 80, 1.0f, &w));
+    CHECK(w.layerCount == 2 && w.x == 5 && w.y == -6);
+    CHECK(w.layers[0].tileMode == 1 && w.layers[0].chunks == 0x08001000u && w.layers[0].chunkW == 5 && w.layers[0].chunkH == 4);
+    CHECK(w.layers[0].chunkCodec == 1 && w.layers[0].dx == 192 && w.layers[0].dy == 190 && w.layers[0].tiles == 0x06000000u);
+    CHECK(w.layers[1].tileMode == 1 && w.layers[1].chunkCodec == 0 && w.layers[1].dx == 0 && w.layers[1].dy == 0);
+    CHECK(w.layers[0].trimBounds == 1 && w.layers[1].trimBounds == 0);
+    CHECK(wide_world_valid(&w));
+    /* a chunk layer needs its size, and the sizes and codec are range checked */
+    const char* bad[] = {
+        "{ chunks = 0x08001000, chunkH = 4, tiles = 0 }",
+        "{ chunks = 0x08001000, chunkW = 0, chunkH = 4, tiles = 0 }",
+        "{ chunks = 0x08001000, chunkW = 65, chunkH = 4, tiles = 0 }",
+        "{ chunks = 0x08001000, chunkW = 2, chunkH = 2, chunkCodec = 2, tiles = 0 }",
+        "{ chunks = 0x08001000, chunkW = 2, chunkH = 2 }",
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        char src[400];
+        snprintf(src, sizeof(src), "function wide() return { x = 0, y = 0, palette = 0, layers = { %s } } end", bad[i]);
+        gload(src);
+        CHECK(!gbaduo_game_wide(480, 320, 120, 80, 1.0f, &w));
+    }
+    gbaduo_game_unload();
+}
+
+static void wide_sprite_marker_bpp_and_vflip_are_read(void) {
+    struct WideWorld w;
+    memset(&w, 0, sizeof(w));
+    gload("function wide() return { x = 0, y = 0, grid = 0, gridW = 1, gridH = 1, idMask = 0, border = 0, borderW = 1, borderH = 1,\n"
+          "  metatiles = 0, metatiles2 = 0, split = 0, tiles = 0, palette = 0,\n"
+          "  markers = { { x = 1, y = 2, kind = 1, tiles = 0x06010000, palette = 0x05000200, w = 32, h = 16, bpp = 8, vflip = 1 },\n"
+          "              { x = 3, y = 4, kind = 1, tiles = 0x06010000, palette = 0x05000200, w = 8, h = 8 } } } end\n");
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    CHECK(w.markerCount == 2 && w.markers[0].bpp8 == 1 && w.markers[0].vflip == 1 && w.markers[0].w == 32);
+    CHECK(w.markers[1].bpp8 == 0 && w.markers[1].vflip == 0);
+    gload("function wide() return { x = 0, y = 0, grid = 0, gridW = 1, gridH = 1, idMask = 0, border = 0, borderW = 1, borderH = 1,\n"
+          "  metatiles = 0, metatiles2 = 0, split = 0, tiles = 0, palette = 0,\n"
+          "  markers = { { x = 1, y = 2, kind = 1, tiles = 0x06010000, palette = 0x05000200, w = 8, h = 8, bpp = 6 } } } end\n");
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    gbaduo_game_unload();
+}
+
+static void wide_bounds_are_read_and_checked(void) {
+    struct WideWorld w;
+    memset(&w, 0, sizeof(w));
+    const char* head = "function wide() return { x = 0, y = 0, grid = 0, gridW = 1, gridH = 1, idMask = 0, border = 0, borderW = 1, borderH = 1,\n"
+                       "  metatiles = 0, metatiles2 = 0, split = 0, tiles = 0, palette = 0, bounds = ";
+    char src[512];
+    snprintf(src, sizeof(src), "%s{ x = -8, y = 4, w = 1024, h = 512 } } end\n", head);
+    gload(src);
+    CHECK(gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    CHECK(w.hasBounds == 1 && w.bx0 == -8 && w.by0 == 4 && w.bx1 == 1016 && w.by1 == 516);
+    snprintf(src, sizeof(src), "%s{ x = 0, y = 0, w = 0, h = 8 } } end\n", head);
+    gload(src);
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    snprintf(src, sizeof(src), "%s{ x = 0, y = 0, h = 8 } } end\n", head);
+    gload(src);
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
+    snprintf(src, sizeof(src), "%s5 } end\n", head);
+    gload(src);
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
     gbaduo_game_unload();
 }
 
 static void wide_nil_is_hidden_not_error(void) {
     struct WideWorld w;
     gload("function wide() return nil end\n");
-    CHECK(!gbaduo_game_wide(320, 40, 1.0f, &w));
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
     CHECK(strlen(gbaduo_game_last_error()) == 0);
     gload("function wide() return false end\n");
-    CHECK(!gbaduo_game_wide(320, 40, 1.0f, &w));
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
     CHECK(strlen(gbaduo_game_last_error()) == 0);
     CHECK(gbaduo_game_enabled());
     gbaduo_game_unload();
@@ -655,7 +995,7 @@ static void wide_missing_field_is_error(void) {
     struct WideWorld w;
     gload("function wide() return { x = 0, y = 0, grid = 0, gridH = 1, idMask = 0, border = 0, borderW = 1, borderH = 1,\n"
           "  metatiles = 0, metatiles2 = 0, split = 0, tiles = 0, palette = 0 } end\n");
-    CHECK(!gbaduo_game_wide(320, 40, 1.0f, &w));
+    CHECK(!gbaduo_game_wide(320, 160, 40, 0, 1.0f, &w));
     CHECK(strstr(gbaduo_game_last_error(), "gridW") != NULL);
     gbaduo_game_unload();
 }
@@ -664,9 +1004,9 @@ static void frame_error_skips_and_keeps_running(void) {
     fake_reset(GBADUO_BUS_GBA);
     load("function update() return { ok = true } end\n");
     gload("function frame(v) if v.frame == 1 then error('boom') end mem.write8(0x02000040, 9) end\n");
-    CHECK(!gbaduo_game_frame(1, 240, 0, true));
+    CHECK(!gbaduo_game_frame(1, 240, 160, 0, 0, true));
     CHECK(strstr(gbaduo_game_last_error(), "boom") != NULL);
-    CHECK(gbaduo_game_frame(2, 240, 0, true));
+    CHECK(gbaduo_game_frame(2, 240, 160, 0, 0, true));
     CHECK(fake_peek(0x02000040) == 9);
     CHECK(strlen(gbaduo_game_last_error()) == 0);
     char* tick = gbaduo_script_tick();
@@ -677,7 +1017,7 @@ static void frame_error_skips_and_keeps_running(void) {
 
 static void budget_is_enforced(void) {
     gload("function frame() while true do end end\n");
-    CHECK(!gbaduo_game_frame(1, 240, 0, false));
+    CHECK(!gbaduo_game_frame(1, 240, 160, 0, 0, false));
     CHECK(strstr(gbaduo_game_last_error(), "exceeded") != NULL);
     gbaduo_game_unload();
 }
@@ -688,11 +1028,11 @@ static void five_errors_turn_it_off(void) {
     gload(src);
     for (int i = 0; i < 5; i++) {
         CHECK(gbaduo_game_enabled());
-        CHECK(!gbaduo_game_frame(i, 240, 0, true));
+        CHECK(!gbaduo_game_frame(i, 240, 160, 0, 0, true));
     }
     CHECK(!gbaduo_game_enabled());
     fake_reset(GBADUO_BUS_GBA);
-    CHECK(!gbaduo_game_frame(6, 240, 0, true));
+    CHECK(!gbaduo_game_frame(6, 240, 160, 0, 0, true));
     CHECK(fake_peek(0x02000030) == 0); /* Lua did not run */
     gload(src);
     CHECK(gbaduo_game_enabled());
@@ -750,9 +1090,9 @@ static void plus_input_is_owned_by_the_companion_vm(void) {
     char* result=action("focus",0);CHECK(result!=NULL);free(result);
     CHECK(gbaduo_game_load("assert(input==nil) function init() assert(input==nil) end "
           "function frame() assert(input==nil) end function wide() assert(input==nil);return nil end", "."));
-    CHECK(gbaduo_game_frame(1,240,0,false));
+    CHECK(gbaduo_game_frame(1,240,160,0,0,false));
     struct WideWorld world;
-    CHECK(!gbaduo_game_wide(320,40,1.0f,&world));
+    CHECK(!gbaduo_game_wide(320,160,40,0,1.0f,&world));
     CHECK(strlen(gbaduo_game_last_error())==0);
     CHECK(gbaduo_script_take_focus_unit()==2);
     result=action("press",0);CHECK(result!=NULL);free(result);
@@ -765,7 +1105,7 @@ static void plus_input_is_owned_by_the_companion_vm(void) {
     CHECK(strlen(gbaduo_script_last_error())==0);
     result=action("press",0);CHECK(result!=NULL);free(result);
     CHECK(gbaduo_game_load("function frame() error('game failure') end", "."));
-    CHECK(!gbaduo_game_frame(2,240,0,false));
+    CHECK(!gbaduo_game_frame(2,240,160,0,0,false));
     CHECK(gbaduo_script_take_buttons()==((3<<10)|0x11));
     CHECK(strlen(gbaduo_script_last_error())==0);
     result=action("focus",0);CHECK(result!=NULL);free(result);
@@ -774,6 +1114,209 @@ static void plus_input_is_owned_by_the_companion_vm(void) {
     CHECK(gbaduo_game_loaded());
     gbaduo_game_unload();
     CHECK(fake_writes==0);
+}
+
+/* ---- gfx.decode with byte strings ------------------------------------------------------- */
+
+/* A pack that decompresses art itself (Mystery Dungeon's AT4PX) hands gfx.decode the tiles and palette as strings. */
+static void decode_takes_tiles_and_palette_strings(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    /* One 8x8 tile, column c = colour c (bytes 0x10 0x32 0x54 0x76 per row); colour i = BGR555 i. */
+    load("local t = string.rep('\\x10\\x32\\x54\\x76', 8)\n"
+         "local p = {} for i = 0, 15 do p[#p + 1] = string.pack('<I2', i) end\n"
+         "function update() return { a = gfx.decode{ tiles = t, palette = table.concat(p), width = 8, height = 8 },\n"
+         "  b = gfx.decode{ tiles = t, palette = string.rep('\\x1f\\x00', 16), width = 8, height = 8 } } end");
+    char* r = gbaduo_script_tick();
+    CHECK(json_has(r, "gfx:"));
+    char ka[32] = {0}, kb[32] = {0};
+    if (r && strstr(r, "\"a\"")) sscanf(strstr(strstr(r, "\"a\""), "gfx:"), "%12[^\"]", ka);
+    if (r && strstr(r, "\"b\"")) sscanf(strstr(strstr(r, "\"b\""), "gfx:"), "%12[^\"]", kb);
+    free(r);
+    CHECK(ka[0] && kb[0] && strcmp(ka, kb) != 0); /* a different palette string is a different image */
+    int w = 0, h = 0;
+    uint32_t* px = gbaduo_script_image(ka, &w, &h);
+    CHECK(px != NULL && w == 8 && h == 8);
+    if (px) {
+        CHECK((px[0] >> 24) == 0);   /* colour 0 transparent */
+        CHECK(px[5] == argb(5));
+        CHECK(px[7 * 8 + 7] == argb(7));
+        free(px);
+    }
+    /* Too short a tiles string, a short palette string, and lz77 with a string are errors. */
+    const char* bad[] = {
+        "gfx.decode{ tiles = string.rep('\\0', 31), palette = string.rep('\\0', 32), width = 8, height = 8 }",
+        "gfx.decode{ tiles = string.rep('\\0', 32), palette = string.rep('\\0', 30), width = 8, height = 8 }",
+        "gfx.decode{ tiles = string.rep('\\0', 32), palette = 0, width = 8, height = 8, lz77 = true }",
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        char src[512];
+        snprintf(src, sizeof(src), "function update() return { k = %s } end", bad[i]);
+        load(src);
+        r = gbaduo_script_tick();
+        CHECK(r == NULL && strstr(gbaduo_script_last_error(), "gfx.decode") != NULL);
+        free(r);
+    }
+}
+
+/* gfx.sprite with tiles and palette strings: a pack gathering a frame's pieces from several places. */
+static void sprite_takes_tiles_and_palette_strings(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    /* Tile 0 all colour 1, tile 1 all colour 2; bank 1 colour 1 = 0x001F (red), colour 2 = 0x03E0 (green). */
+    load("local t = string.rep('\\x11', 32) .. string.rep('\\x22', 32)\n"
+         "local p = string.rep('\\0', 32) .. string.pack('<I2I2I2', 0, 0x001F, 0x03E0) .. string.rep('\\0', 26)\n"
+         "function update() return { k = gfx.sprite{ tiles = t, palette = p, width = 16, height = 8,\n"
+         "  parts = { { x = 0, y = 0, w = 8, h = 8, tile = 0, bank = 1 }, { x = 8, y = 0, w = 8, h = 8, tile = 1, bank = 1 } } } } end");
+    char* r = gbaduo_script_tick();
+    CHECK(json_has(r, "gfx:"));
+    char key[32] = {0};
+    if (r && strstr(r, "gfx:")) sscanf(strstr(r, "gfx:"), "%12[^\"]", key);
+    free(r);
+    int w = 0, h = 0;
+    uint32_t* px = gbaduo_script_image(key, &w, &h);
+    CHECK(px != NULL && w == 16 && h == 8);
+    if (px) {
+        CHECK(px[0] == argb(0x001F));
+        CHECK(px[8] == argb(0x03E0));
+        free(px);
+    }
+    /* A bank past the palette string is an error. */
+    load("function update() return { k = gfx.sprite{ tiles = string.rep('\\0', 32), palette = string.rep('\\0', 32),"
+         " width = 8, height = 8, parts = { { w = 8, h = 8, tile = 0, bank = 1 } } } } end");
+    r = gbaduo_script_tick();
+    CHECK(r == NULL && strstr(gbaduo_script_last_error(), "gfx.sprite") != NULL);
+    free(r);
+}
+
+/* gfx.tilemap with tiles, map and palette strings (Mystery Dungeon's world map, AT-unpacked in Lua). */
+static void tilemap_takes_strings(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    /* Tile 1 all colour 1, tile 2 all colour 2. Map 2x1: tile 1 bank 0, tile 2 bank 1 h-flipped.
+       Bank 0 colour 1 = 0x001F, bank 1 colour 2 = 0x7C00. */
+    load("local t = string.rep('\\0', 32) .. string.rep('\\x11', 32) .. string.rep('\\x22', 32)\n"
+         "local m = string.pack('<I2I2', 1, 2 | 0x400 | 0x1000)\n"
+         "local p = string.pack('<I2I2', 0, 0x001F) .. string.rep('\\0', 28) .. string.pack('<I2I2I2', 0, 0, 0x7C00)\n"
+         "function update() return { k = gfx.tilemap{ tiles = t, map = m, palette = p, stride = 2, width = 16, height = 8 },\n"
+         "  far = gfx.tilemap{ tiles = t, map = m, palette = p, stride = 2, width = 16, height = 16 } } end");
+    char* r = gbaduo_script_tick();
+    CHECK(json_has(r, "gfx:"));
+    char key[32] = {0}, far[32] = {0};
+    if (r && strstr(r, "\"k\"")) sscanf(strstr(strstr(r, "\"k\""), "gfx:"), "%12[^\"]", key);
+    if (r && strstr(r, "\"far\"")) sscanf(strstr(strstr(r, "\"far\""), "gfx:"), "%12[^\"]", far);
+    free(r);
+    int w = 0, h = 0;
+    uint32_t* px = gbaduo_script_image(key, &w, &h);
+    CHECK(px != NULL && w == 16 && h == 8);
+    if (px) {
+        CHECK(px[0] == argb(0x001F));
+        CHECK(px[8] == argb(0x7C00));
+        CHECK(px[7 * 16 + 15] == argb(0x7C00));
+        free(px);
+    }
+    /* Rows past the end of the map string read as tile 0 (transparent). */
+    px = gbaduo_script_image(far, &w, &h);
+    CHECK(px != NULL && w == 16 && h == 16);
+    if (px) {
+        CHECK(px[0] == argb(0x001F));
+        CHECK((px[8 * 16] >> 24) == 0);
+        free(px);
+    }
+    /* lz77 with strings is an error. */
+    load("function update() return { k = gfx.tilemap{ tiles = string.rep('\\0', 32), map = '\\0\\0', palette = string.rep('\\0', 32),"
+         " width = 8, height = 8, stride = 1, lz77 = true } } end");
+    r = gbaduo_script_tick();
+    CHECK(r == NULL && strstr(gbaduo_script_last_error(), "gfx.tilemap") != NULL);
+    free(r);
+}
+
+/* gfx.tilemap with layers and scale: Battle Network's areas, several BGs shrunk into one map picture. */
+static void tilemap_layers_and_scale(void) {
+    fake_reset(GBADUO_BUS_GBA);
+    /* Tile 1 all colour 1, tile 2 all colour 2 (0 = clear). Bottom layer: 4x2 cells all tile 1, opaque.
+       Top layer: cell (0,0) tile 2, the rest clear. Colour 1 = 0x001F (red), colour 2 = 0x7C00 (blue). */
+    load("local t = string.rep('\\0', 32) .. string.rep('\\x11', 32) .. string.rep('\\x22', 32)\n"
+         "local p = string.pack('<I2I2I2', 0, 0x001F, 0x7C00) .. string.rep('\\0', 26)\n"
+         "local bottom = string.rep(string.pack('<I2', 1), 8)\n"
+         "local top = string.pack('<I2', 2) .. string.rep('\\0', 14)\n"
+         "function update() return {\n"
+         "  full = gfx.tilemap{ width = 32, height = 16, stride = 4, palette = p, opaque = true,\n"
+         "    layers = { { tiles = t, map = bottom }, { tiles = t, map = top } } },\n"
+         "  half = gfx.tilemap{ width = 32, height = 16, stride = 4, palette = p, opaque = true, scale = 2,\n"
+         "    layers = { { tiles = t, map = bottom }, { tiles = t, map = top } } },\n"
+         "  shift = gfx.tilemap{ width = 32, height = 16, stride = 4, palette = p, opaque = true,\n"
+         "    layers = { { tiles = t, map = bottom }, { tiles = t, map = top, x = -1 } } } } end");
+    char* r = gbaduo_script_tick();
+    CHECK(json_has(r, "gfx:"));
+    char kf[32] = {0}, kh[32] = {0}, ks[32] = {0};
+    if (r && strstr(r, "\"full\"")) sscanf(strstr(strstr(r, "\"full\""), "gfx:"), "%12[^\"]", kf);
+    if (r && strstr(r, "\"half\"")) sscanf(strstr(strstr(r, "\"half\""), "gfx:"), "%12[^\"]", kh);
+    if (r && strstr(r, "\"shift\"")) sscanf(strstr(strstr(r, "\"shift\""), "gfx:"), "%12[^\"]", ks);
+    free(r);
+    int w = 0, h = 0;
+    uint32_t* px = gbaduo_script_image(kf, &w, &h);
+    CHECK(px != NULL && w == 32 && h == 16);
+    if (px) {
+        CHECK(px[0] == argb(0x7C00));          /* top layer wins */
+        CHECK(px[8] == argb(0x001F));          /* top clear there: the bottom shows */
+        CHECK(px[15 * 32 + 31] == argb(0x001F));
+        free(px);
+    }
+    px = gbaduo_script_image(kh, &w, &h);
+    CHECK(px != NULL && w == 16 && h == 8);
+    if (px) {
+        CHECK(px[0] == argb(0x7C00));          /* a 2x2 block inside the blue tile */
+        CHECK(px[4] == argb(0x001F));
+        free(px);
+    }
+    px = gbaduo_script_image(ks, &w, &h);      /* the top layer moved one cell right */
+    CHECK(px != NULL && w == 32 && h == 16);
+    if (px) {
+        CHECK(px[0] == argb(0x001F));
+        CHECK(px[8] == argb(0x7C00));
+        free(px);
+    }
+    /* A map in RAM is part of the key: change it and the picture changes. */
+    load("function update() return { k = gfx.tilemap{ width = 8, height = 8, stride = 1, opaque = true,\n"
+         "  layers = { { tiles = 0x08000000, map = 0x02000000, palette = 0x05000000 } } } } end");
+    r = gbaduo_script_tick();
+    char a1[32] = {0};
+    if (r && strstr(r, "gfx:")) sscanf(strstr(r, "gfx:"), "%12[^\"]", a1);
+    free(r);
+    gbaduo_bus_write8(0x02000000, 1);
+    r = gbaduo_script_tick();
+    char a2[32] = {0};
+    if (r && strstr(r, "gfx:")) sscanf(strstr(r, "gfx:"), "%12[^\"]", a2);
+    free(r);
+    CHECK(a1[0] && a2[0] && strcmp(a1, a2) != 0);
+    /* Too big a picture is an error. */
+    load("function update() return { k = gfx.tilemap{ width = 1032, height = 8, scale = 2, palette = 0,\n"
+         "  layers = { { tiles = 0, map = 0 } } } } end");
+    r = gbaduo_script_tick();
+    CHECK(r == NULL && strstr(gbaduo_script_last_error(), "gfx.tilemap") != NULL);
+    free(r);
+    /* Hostile layer tables: each must be a Lua error (no hang, no crash). */
+    const char* bad[] = {
+        "layers = 'abc'",                                                              /* not a table */
+        "layers = { { tiles = 0, map = 0, y = 2000000000 } }",                         /* huge shift */
+        "layers = { { tiles = 0, map = 0, x = -2000000000 } }",
+        "layers = { { tiles = 0, map = 0, y = 4000, stride = 256 } }",                 /* map > 1 MiB */
+        "layers = { { tiles = 0, map = 0 }, { tiles = 0, map = 0 }, { tiles = 0, map = 0 }, { tiles = 0, map = 0 }, "
+        "{ tiles = 0, map = 0 } }",                                                    /* too many */
+        "layers = { 5 }",
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        char src[512];
+        snprintf(src, sizeof(src), "function update() return { k = gfx.tilemap{ width = 8, height = 8, palette = 0, %s } } end", bad[i]);
+        load(src);
+        r = gbaduo_script_tick();
+        CHECK(r == NULL && strstr(gbaduo_script_last_error(), "gfx.tilemap") != NULL);
+        free(r);
+    }
+    /* A negative shift that leaves no rows is fine: it draws nothing instead of reading a wrapped size. */
+    load("function update() return { k = gfx.tilemap{ width = 8, height = 8, palette = 0,\n"
+         "  layers = { { tiles = 0x08000000, map = 0x08000000, y = -5 } } } } end");
+    r = gbaduo_script_tick();
+    CHECK(r != NULL);
+    free(r);
 }
 
 int main(void) {
@@ -809,20 +1352,34 @@ int main(void) {
     tilemap_rejects_bad_sizes();
     tilemap_reads_lz77_tiles_and_map();
     c_work_is_charged_to_the_budget();
+    mem_read_over_the_cap_errors();
     slow_ticks_hit_the_time_limit();
     sprite_composes_parts();
+    decode_takes_tiles_and_palette_strings();
+    sprite_takes_tiles_and_palette_strings();
+    tilemap_takes_strings();
+    tilemap_layers_and_scale();
     sprite_rejects_bad_parts();
+    layers_renders_the_live_map();
+    layers_rejects_bad_arguments();
     cache_keeps_many_small_images();
     two_instances_dont_share_state();
     unloading_one_leaves_the_other();
     game_load_failure_leaves_companion_alone();
     has_hooks_only_when_defined();
+    game_table_names_the_rom();
+    probe_says_whether_the_rom_fits();
+    wide_chunk_layers_are_read_and_checked();
+    wide_sprite_marker_bpp_and_vflip_are_read();
+    wide_bounds_are_read_and_checked();
     frame_receives_view();
     writes_refused_outside_frame();
     frame_writes_need_the_window();
     frame_write_cap();
     wide_returns_world();
+    wide_markers_are_read_and_checked();
     wide_nil_is_hidden_not_error();
+    ambient_hook_reads_the_look();
     wide_missing_field_is_error();
     frame_error_skips_and_keeps_running();
     budget_is_enforced();

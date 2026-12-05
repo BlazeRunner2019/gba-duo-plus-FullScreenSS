@@ -15,6 +15,7 @@ import com.khumam.gbaduo.library.artwork.Http
 import com.khumam.gbaduo.library.artwork.HttpResponse
 import com.khumam.gbaduo.library.artwork.SteamGridDb
 import com.khumam.gbaduo.settings.ArtworkPickerActivity
+import com.khumam.gbaduo.settings.CoverActivity
 import com.khumam.gbaduo.settings.GameSettingsActivity
 import com.khumam.gbaduo.settings.Providers
 import com.khumam.gbaduo.settings.SteamGridDbActivity
@@ -65,7 +66,9 @@ class ArtworkActivityTest {
             .putExtra(GameSettingsActivity.EXTRA_CRC, 7L)
     }
     private fun launch(label: String): Intent {
-        val settings = Robolectric.buildActivity(GameSettingsActivity::class.java, settingsIntent()).setup()
+        // v1.0.5 moved the cover actions from Game settings onto their own Cover page (same extras).
+        val settings = Robolectric.buildActivity(CoverActivity::class.java,
+            settingsIntent().setClass(RuntimeEnvironment.getApplication(), CoverActivity::class.java)).setup()
         return try {
             val title = descendants(settings.get().window.decorView).filterIsInstance<TextView>()
                 .single { it.text.toString().equals(label, ignoreCase = true) }

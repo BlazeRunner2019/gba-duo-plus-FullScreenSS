@@ -1,0 +1,64 @@
+name: Full-screen SS release
+# Builds an installable Single Screen APK from this fork and publishes it as a GitHub Release,
+# so it can be downloaded on a phone without the Actions artifact page.
+on:
+  push:
+    branches: [ss-fill-screen-companion]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Use a separate app id and name, so it installs next to the official SS app
+        run: |
+          sed -i 's/"com.khumam.gbaduo.plus.ss"/"com.khumam.gbaduo.plus.ss.fullscreen"/' app/build.gradle.kts
+          sed -i 's/>GBA Duo Plus SS</>GBA Duo Plus SS Full</' plus/src/main/res/values/single_screen.xml
+          grep -q 'plus.ss.fullscreen' app/build.gradle.kts
+      - name: Build signed Single Screen APK
+        env:
+          # Optional: a base64 PKCS12 keystore saved as the SS_KEYSTORE_B64 secret keeps the
+          # signature stable, so new builds install over old ones. Without it, a new key is
+          # made for each run and the previous build must be uninstalled first.
+          SS_KEYSTORE_B64: ${{ secrets.SS_KEYSTORE_B64 }}
+          SS_KEYSTORE_PASSWORD: ${{ secrets.SS_KEYSTORE_PASSWORD }}
+        run: |
+          store="$RUNNER_TEMP/ss.p12"
+          if [ -n "$SS_KEYSTORE_B64" ]; then
+            echo "$SS_KEYSTORE_B64" | base64 -d > "$store"
+            pass="${SS_KEYSTORE_PASSWORD:-android}"
+            alias=$(keytool -list -keystore "$store" -storetype PKCS12 -storepass "$pass" | awk -F, '/PrivateKeyEntry/{print $1; exit}')
+          else
+            echo "::warning::No SS_KEYSTORE_B64 secret: signing with a one-off key."
+            pass=$(openssl rand -hex 16)
+            alias=ss
+            keytool -genkeypair -keystore "$store" -storetype PKCS12 -storepass "$pass" -keypass "$pass" \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GBA Duo Plus SS Full"
+          fi
+          PLUS_KEYSTORE_PATH="$store" PLUS_STORE_PASSWORD="$pass" PLUS_KEY_ALIAS="$alias" PLUS_KEY_PASSWORD="$pass" \
+            ./gradlew -PsingleScreen=true :app:assembleRelease
+          rm -f "$store"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -n 1)
+          test -n "$apk"
+          cp "$apk" GBA-Duo-Plus-SS-Full.apk
+          tag="ss-full-${{ github.run_number }}"
+          gh release create "$tag" GBA-Duo-Plus-SS-Full.apk --target "${{ github.sha }}" --latest \
+            --title "GBA Duo Plus SS Full (build ${{ github.run_number }})" \
+            --notes "Single Screen build where companion-pack games hide the touch controls and fill the screen. Installs next to the official GBA Duo Plus SS app as 'GBA Duo Plus SS Full'. Commit ${{ github.sha }}."
