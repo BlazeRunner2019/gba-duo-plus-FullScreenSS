@@ -26,7 +26,7 @@ import com.khumam.gbaduo.library.ui.PixelBoxDrawable
 class PixelMenuDialog(
     context: Context,
     private val title: String,
-    private val items: List<Pair<String, () -> Unit>>,
+    internal val items: List<Pair<String, () -> Unit>>,
     /** The row that has the cursor when the menu opens. */
     private val focusIndex: Int = 0,
 ) : Dialog(context) {
