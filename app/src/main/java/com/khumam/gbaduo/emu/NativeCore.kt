@@ -43,6 +43,9 @@ object NativeCore {
     /** Fills [out] (interleaved stereo s16) with as many frames as available; returns frame count. */
     external fun audio(out: ShortArray): Int
 
+    /** Sample rate [audio] produces (resampled from the core's clock); safe between frames. */
+    external fun setAudioRate(rate: Double)
+
     external fun saveState(path: String): Boolean
     external fun loadState(path: String): Boolean
     external fun gameCode(): String

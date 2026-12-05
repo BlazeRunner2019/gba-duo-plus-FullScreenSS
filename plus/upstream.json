@@ -52,6 +52,7 @@
     "app/src/main/java/com/khumam/gbaduo/library/artwork/SteamGridDb.kt": "Square covers by default for picker and scraping; explicit portrait/all shape queries",
     "app/src/main/java/com/khumam/gbaduo/companion/PackFingerprint.kt": "Include every declared executable/behavior file in permission consent, including gameScript files under assets",
     "app/src/main/java/com/khumam/gbaduo/companion/PackInstaller.kt": "Validate declared manifest paths remain inside the installed pack before loading companion or game scripts",
-    "app/src/main/java/com/khumam/gbaduo/emu/GameScriptAccess.kt": "Require a successful pre-write safety save before either companion actions or per-frame game hooks may write"
+    "app/src/main/java/com/khumam/gbaduo/emu/GameScriptAccess.kt": "Require a successful pre-write safety save before either companion actions or per-frame game hooks may write",
+    "app/src/main/java/com/khumam/gbaduo/emu/AudioOut.kt": "Low-latency audio: device-rate output, low-latency track, short non-blocking queue with rate steering"
   }
 }

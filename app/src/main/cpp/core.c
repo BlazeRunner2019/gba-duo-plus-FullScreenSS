@@ -34,6 +34,7 @@ struct GbaDuoState {
     int wideErrorLogCountdown;
     void* romBuffer;
     size_t romSize;
+    double audioRate;         /* output sample rate; set by the player to match the device (0 = default) */
 };
 
 static struct GbaDuoState g_state;
@@ -148,8 +149,9 @@ Java_com_khumam_gbaduo_emu_NativeCore_load(JNIEnv* env, jobject thiz, jbyteArray
 
     core->reset(core);
 
-    blip_set_rates(core->getAudioChannel(core, 0), core->frequency(core), AUDIO_SAMPLE_RATE);
-    blip_set_rates(core->getAudioChannel(core, 1), core->frequency(core), AUDIO_SAMPLE_RATE);
+    double audioRate = g_state.audioRate > 0 ? g_state.audioRate : AUDIO_SAMPLE_RATE;
+    blip_set_rates(core->getAudioChannel(core, 0), core->frequency(core), audioRate);
+    blip_set_rates(core->getAudioChannel(core, 1), core->frequency(core), audioRate);
     core->setAudioBufferSize(core, 2048);
 
     g_state.core = core;
@@ -273,6 +275,24 @@ Java_com_khumam_gbaduo_emu_NativeCore_videoWidth(JNIEnv* env, jobject thiz) {
 JNIEXPORT jint JNICALL
 Java_com_khumam_gbaduo_emu_NativeCore_videoHeight(JNIEnv* env, jobject thiz) {
     return (jint) g_state.videoHeight;
+}
+
+/*
+ * The rate the core's audio is resampled to. The player passes the device's own output
+ * rate (so Android can use its low-latency path) and nudges it by a fraction of a
+ * percent each frame to keep its output queue short. Safe to call between frames.
+ */
+JNIEXPORT void JNICALL
+Java_com_khumam_gbaduo_emu_NativeCore_setAudioRate(JNIEnv* env, jobject thiz, jdouble rate) {
+    if (rate < 8000 || rate > 192000) {
+        return;
+    }
+    g_state.audioRate = rate;
+    if (g_state.core) {
+        double clock = g_state.core->frequency(g_state.core);
+        blip_set_rates(g_state.core->getAudioChannel(g_state.core, 0), clock, rate);
+        blip_set_rates(g_state.core->getAudioChannel(g_state.core, 1), clock, rate);
+    }
 }
 
 JNIEXPORT jint JNICALL
