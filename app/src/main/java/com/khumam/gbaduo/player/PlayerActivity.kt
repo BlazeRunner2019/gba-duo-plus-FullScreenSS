@@ -353,10 +353,14 @@ class PlayerActivity : Activity() {
                                 pickFile = ::pickCheatFile, onDone = done,
                             ).show()
                         },
-                        touchControls = singleScreen?.let { host ->
-                            Pair({ if (host.touchControlsHidden) "Touch controls: Hidden" else "Touch controls: Shown" },
-                                { host.setTouchControlsHidden(!host.touchControlsHidden) })
-                        },
+                        screenToggles = singleScreen?.let { host ->
+                            listOf(
+                                Pair({ if (host.touchControlsHidden) "Touch controls: Hidden" else "Touch controls: Shown" },
+                                    { host.setTouchControlsHidden(!host.touchControlsHidden) }),
+                                Pair({ if (host.borderlessScreen) "Borderless screen: On" else "Borderless screen: Off" },
+                                    { host.setBorderlessScreen(!host.borderlessScreen) }),
+                            )
+                        } ?: emptyList(),
                     )
                     singleScreen?.gameLoaded()
                     val notes = PlayerNotes(findViewById(android.R.id.content) as android.widget.FrameLayout).also { playerNotes = it }
