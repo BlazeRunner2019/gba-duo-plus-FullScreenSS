@@ -25,6 +25,8 @@ class QuickMenu(
     private val onSetIntegerScaling: (Boolean) -> Unit,
     private val onQuit: () -> Unit,
     private val onAchievements: (((() -> Unit)) -> Unit)? = null,
+    /** Opens the Cheats screen; it calls back when closed. Not offered in hardcore mode. */
+    private val onCheats: (((() -> Unit)) -> Unit)? = null,
     /** Single-screen only: the current touch-controls label and the action that flips it. */
     private val touchControls: Pair<() -> String, () -> Unit>? = null,
 ) {
@@ -43,7 +45,7 @@ class QuickMenu(
 
     fun show() {
         emu.paused = true
-        // Hardcore mode leaves out save state, load state and fast-forward.
+        // Hardcore mode leaves out save state, load state, fast-forward and cheats.
         val entries = buildList<Pair<String, () -> Unit>> {
             add(context.getString(R.string.resume) to { emu.paused = false })
             onShowCompanion?.let { show -> add(context.getString(R.string.companion_show) to show) }   // it keeps the game paused
@@ -51,6 +53,12 @@ class QuickMenu(
                 add(context.getString(R.string.save_state) to { showSlotPicker(save = true) })
                 add(context.getString(R.string.load_state) to { showSlotPicker(save = false) })
                 add(context.getString(R.string.ff_speed, ffSpeed) to ::cycleFfSpeed)
+                onCheats?.let { open ->
+                    add("Cheats" to {
+                        externalMenuShowing = true
+                        open { externalMenuShowing = false; emu.paused = false }
+                    })
+                }
             }
             add(context.getString(R.string.shader_label, shader.displayName) to ::cycleShader)
             add(context.getString(R.string.tilt_label, tilt.displayName) to ::cycleTiltShift)
