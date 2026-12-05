@@ -218,7 +218,8 @@ class PlayerActivity : Activity() {
         gameView.setAspectRatio(AspectSettings.default(this))
         gameView.setTiltShift(TiltShiftSettings.default(this))
         RetroAchievements.init(this)
-        achievementPopups = AchievementPopups(findViewById(android.R.id.content) as android.widget.FrameLayout).also { it.attach() }
+        achievementPopups = AchievementPopups(findViewById(android.R.id.content) as android.widget.FrameLayout) { singleScreen?.gameScreenBounds() }
+            .also { it.attach() }
         singleScreen?.setGameSize(if (header.platform == Platform.GBA) 240 else 160,
             if (header.platform == Platform.GBA) 160 else 144)
         val ambientOn = storage.settings.getString(GameSettingsKeys.AMBIENT) == GameSettingsKeys.AMBIENT_ON

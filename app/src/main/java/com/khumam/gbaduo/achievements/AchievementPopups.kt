@@ -1,6 +1,7 @@
 package com.khumam.gbaduo.achievements
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.Gravity
 import android.view.View
 import android.view.animation.PathInterpolator
@@ -14,11 +15,18 @@ import com.khumam.gbaduo.library.ui.Pixel
 import com.khumam.gbaduo.library.ui.PixelBoxDrawable
 
 /**
- * RetroAchievements popups over the game, bottom-right, one at a time: unlocks, the
+ * RetroAchievements popups at the top centre of the game screen, one at a time: unlocks, the
  * "X of Y unlocked" summary when a game starts, and connection notes. Same look as the
  * library: ink panel, yellow rim, hard shadow, Silkscreen label, Plex Mono text.
  */
-class AchievementPopups(private val container: FrameLayout) : RetroAchievements.GameListener {
+class AchievementPopups(
+    private val container: FrameLayout,
+    /**
+     * Where the game screen sits inside [container], in its coordinates; null means the whole
+     * container. SS passes its game area so popups stay on the game half, not the companion.
+     */
+    private val gameArea: () -> Rect? = { null },
+) : RetroAchievements.GameListener {
 
     private val context: Context = container.context
     private val queue = ArrayDeque<Popup>()
@@ -93,10 +101,11 @@ class AchievementPopups(private val container: FrameLayout) : RetroAchievements.
         val popup = queue.removeFirstOrNull() ?: return
         val view = build(popup)
         showing = view
-        val width = minOf(dp(420f), (container.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels) - dp(32f))
+        val area = popupArea()
+        val width = minOf(dp(420f), area.width() - dp(32f)).coerceAtLeast(1)
         container.addView(view, FrameLayout.LayoutParams(
-            width.coerceAtLeast(1), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END,
-        ).apply { setMargins(0, 0, dp(16f), dp(16f)) })
+            width, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START,
+        ).apply { setMargins(area.left + (area.width() - width) / 2, area.top + dp(16f), 0, 0) })
 
         val duration = if (motion) 220L else 0L
         // A translated view can be clipped by GLSurfaceView's transparent region on Thor.
@@ -117,6 +126,16 @@ class AchievementPopups(private val container: FrameLayout) : RetroAchievements.
                 showNext()
             }.start()
         }, popup.millis)
+    }
+
+    /** The game screen's bounds in [container], below any display cutout at its top edge. */
+    private fun popupArea(): Rect {
+        val fallbackWidth = container.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
+        val fallbackHeight = container.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
+        val area = gameArea()?.takeIf { it.width() > 0 && it.height() > 0 }
+            ?: Rect(0, 0, fallbackWidth, fallbackHeight)
+        val cutout = container.rootWindowInsets?.displayCutout?.safeInsetTop ?: 0
+        return Rect(area).apply { top = maxOf(top, cutout) }
     }
 
     private fun build(popup: Popup): View {

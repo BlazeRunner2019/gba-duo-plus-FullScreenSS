@@ -11,7 +11,7 @@ The loaded ROM is identified by rcheevos from its **actual bytes**. There is no 
 - Automatic sign-in notice followed by recognized-game image/progress.
 - Recognized games show unlocked/total achievements and badge images.
 - Unrecognized games show a no-achievements notice rather than an "Unknown game" intermediate popup.
-- Unlocks queue at the bottom right of the game display, with badge, title and points.
+- Unlocks queue at the top centre of the game display, with badge, title and points.
 - Popup background opacity is **70%**; text/images remain opaque. Sign-in notices last about 2.8 seconds, game summaries about 3.5 seconds and unlock notices about 5 seconds.
 - Notifications do not intentionally take controller focus or pause gameplay.
 
