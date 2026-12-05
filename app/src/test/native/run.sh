@@ -23,5 +23,9 @@ clang $flags -I"$cpp" -I"$here" \
     "$here/wide_harness.c" "$here/fake_bus.c" "$cpp/wide.c" \
     -lm -o "$out/wide_harness"
 
+clang $flags -I"$root/plus/src/main/cpp" \
+    "$here/rewind_harness.c" "$root/plus/src/main/cpp/rewind_buffer.c" -o "$out/rewind_harness"
+
 ASAN_OPTIONS=detect_leaks=${DETECT_LEAKS:-0} UBSAN_OPTIONS=print_stacktrace=1 "$out/wide_harness"
+ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=print_stacktrace=1 "$out/rewind_harness"
 ASAN_OPTIONS=detect_leaks=${DETECT_LEAKS:-0} UBSAN_OPTIONS=print_stacktrace=1 "$out/script_harness"

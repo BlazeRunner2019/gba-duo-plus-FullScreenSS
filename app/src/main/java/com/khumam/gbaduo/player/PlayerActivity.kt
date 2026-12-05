@@ -227,6 +227,7 @@ class PlayerActivity : Activity() {
         emu = EmuThread(rom.bytes, storage.saveFile.absolutePath, gameView, audioOut, input)
         StudioConnectionSettings.applyTo(this, emu)
         emu.hardcore = hardcore
+        emu.rewind = com.khumam.gbaduo.emu.RewindSettings.load(this)
         if (AutoState.save(this)) emu.autoSavePath = storage.autoState.absolutePath
         if (AutoState.load(this)) emu.autoLoadPath = storage.autoState.absolutePath
         emu.wideMode = when (storage.settings.getString(GameSettingsKeys.WIDE)) {
@@ -350,6 +351,7 @@ class PlayerActivity : Activity() {
                     val notes = PlayerNotes(findViewById(android.R.id.content) as android.widget.FrameLayout).also { playerNotes = it }
                     hotkeys = HotkeyActions(
                         activity = this@PlayerActivity, emu = emu, states = SaveStates(storage), storage = storage, hardcore = hardcore,
+                        rewindOn = emu.rewind?.enabled == true,
                         quickMenu = quickMenu!!, notes = notes, onQuit = { finish() },
                     )
                     setUpCompanion(header, crc32, storage)

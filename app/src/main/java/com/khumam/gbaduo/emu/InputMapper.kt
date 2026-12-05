@@ -13,7 +13,10 @@ sealed interface KeyResult {
     /** Handled (a game key, or swallowed by a hotkey hold): nothing more to do. */
     object Consumed : KeyResult
 
-    /** A hotkey action to carry out. Never [HotkeyAction.FAST_FORWARD]: the mapper handles that itself. */
+    /**
+     * A hotkey action to carry out. Never [HotkeyAction.FAST_FORWARD]: the mapper handles that itself.
+     * [HotkeyAction.REWIND] comes once, as its button goes down; holding it is read with [InputMapper.rewind].
+     */
     data class Action(val action: HotkeyAction) : KeyResult
 }
 
@@ -39,12 +42,14 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
     @Volatile private var ffHeld = false
     @Volatile private var ffToggled = false
     @Volatile private var touchFastForward = false
+    @Volatile private var rewindHeld = false
 
     fun setTouchFastForward(enabled: Boolean) { touchFastForward = enabled }
 
     private var hotkeyDown = false
     private var comboUsed = false
     private var ffKey: Int? = null
+    private var rewindKey: Int? = null
     private val swallowed = mutableSetOf<Int>()
 
     private val tapFrames = AtomicInteger(0)
@@ -76,11 +81,13 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
                 fastForwardKey(keyCode, down = true)
                 return KeyResult.Consumed
             }
+            if (action == HotkeyAction.REWIND) rewindKeyChanged(keyCode, down = true)
             return KeyResult.Action(action)
         }
 
         if (!down && swallowed.remove(keyCode)) {
             if (keyCode == ffKey) fastForwardKey(keyCode, down = false)
+            if (keyCode == rewindKey) rewindKeyChanged(keyCode, down = false)
             return KeyResult.Consumed
         }
 
@@ -90,6 +97,7 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
                 fastForwardKey(keyCode, down)
                 return KeyResult.Consumed
             }
+            if (action == HotkeyAction.REWIND) rewindKeyChanged(keyCode, down)
             return if (down) KeyResult.Action(action) else KeyResult.Consumed
         }
 
@@ -112,6 +120,12 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
         }
     }
 
+    /** Rewind is held only, like RetroArch's: it lasts while its button is down. */
+    private fun rewindKeyChanged(keyCode: Int, down: Boolean) {
+        rewindHeld = down
+        rewindKey = if (down) keyCode else null
+    }
+
     /**
      * Lifts every held key and forgets any hotkey hold. Call when the game window loses
      * focus (or the quick menu opens): the matching key-up may then go to another window,
@@ -126,6 +140,8 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
         hotkeyDown = false
         comboUsed = false
         ffKey = null
+        rewindHeld = false
+        rewindKey = null
         swallowed.clear()
         tapFrames.set(0)
     }
@@ -144,6 +160,9 @@ class InputMapper(private val scheme: ControlScheme = ControlScheme.DEFAULT) {
     fun peekKeys(): Int = pressed or touchKeys or if (tapFrames.get() > 0) tapBit else 0
 
     fun fastForward(): Boolean = ffHeld || ffToggled || touchFastForward
+
+    /** Emu thread: whether the rewind button is held now. */
+    fun rewind(): Boolean = rewindHeld
 
     private companion object {
         const val TAP_FRAMES = 3
