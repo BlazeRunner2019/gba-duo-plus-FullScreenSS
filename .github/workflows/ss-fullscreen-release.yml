@@ -30,9 +30,10 @@ jobs:
           grep -q 'plus.ss.fullscreen' app/build.gradle.kts
       - name: Build signed Single Screen APK
         env:
-          # Optional: a base64 PKCS12 keystore saved as the SS_KEYSTORE_B64 secret keeps the
-          # signature stable, so new builds install over old ones. Without it, a new key is
-          # made for each run and the previous build must be uninstalled first.
+          # A base64 PKCS12 keystore saved as the SS_KEYSTORE_B64 secret keeps the signature
+          # stable, so new builds install over old ones (and Settings > About > Check for updates
+          # works). Without it, a new key is made for each run and the previous build must be
+          # uninstalled first. SS_KEYSTORE_PASSWORD is optional and defaults to "android".
           SS_KEYSTORE_B64: ${{ secrets.SS_KEYSTORE_B64 }}
           SS_KEYSTORE_PASSWORD: ${{ secrets.SS_KEYSTORE_PASSWORD }}
         run: |
@@ -49,7 +50,8 @@ jobs:
               -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GBA Duo Plus SS Full"
           fi
           PLUS_KEYSTORE_PATH="$store" PLUS_STORE_PASSWORD="$pass" PLUS_KEY_ALIAS="$alias" PLUS_KEY_PASSWORD="$pass" \
-            ./gradlew -PsingleScreen=true :app:assembleRelease
+            ./gradlew -PsingleScreen=true -PupdateRepo="${{ github.repository }}" -PupdateBuild="${{ github.run_number }}" \
+              :app:assembleRelease
           rm -f "$store"
       - name: Publish release
         env:

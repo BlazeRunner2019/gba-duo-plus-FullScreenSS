@@ -6,6 +6,10 @@ plugins {
 
 // A separate installable phone edition; normal Plus remains the default build.
 val singleScreen = providers.gradleProperty("singleScreen").orNull == "true"
+// The fork's in-app updater (plus/.../update/ForkUpdates.kt): where releases are published and which
+// build this is. Only the release workflow sets them; without them the About page has no update button.
+val updateRepo = providers.gradleProperty("updateRepo").orNull.orEmpty().trim()
+val updateBuild = providers.gradleProperty("updateBuild").orNull?.toIntOrNull() ?: 0
 
 android {
     namespace = "com.khumam.gbaduo"
@@ -32,9 +36,12 @@ android {
         applicationId = if (singleScreen) "com.khumam.gbaduo.plus.ss" else "com.khumam.gbaduo.plus"
         minSdk = 30
         targetSdk = 35
-        versionCode = 22
+        // Workflow builds count up within a version, so each one installs as an update over the last.
+        versionCode = 22.let { base -> if (updateBuild > 0) base * 10_000 + updateBuild else base }
         versionName = "1.0.5-plus.1" + if (singleScreen) "-ss" else ""
         buildConfigField("boolean", "SINGLE_SCREEN", singleScreen.toString())
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        buildConfigField("int", "UPDATE_BUILD", updateBuild.toString())
         manifestPlaceholders["playerOrientation"] = if (singleScreen) "fullUser" else "landscape"
         manifestPlaceholders["playerConfigChanges"] = "orientation|screenSize|screenLayout|keyboardHidden" +
             if (singleScreen) "|smallestScreenSize|density" else ""
