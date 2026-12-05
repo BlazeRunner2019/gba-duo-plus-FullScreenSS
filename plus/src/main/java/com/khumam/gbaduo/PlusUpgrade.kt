@@ -7,6 +7,7 @@ import com.khumam.gbaduo.controls.ControlScheme
 import com.khumam.gbaduo.emu.ColorCorrection
 import com.khumam.gbaduo.emu.ColorSettings
 import com.khumam.gbaduo.emu.GbaKeys
+import com.khumam.gbaduo.emu.ShaderChoice
 import com.khumam.gbaduo.emu.ShaderPreset
 import com.khumam.gbaduo.emu.ShaderSettings
 import java.io.File
@@ -30,11 +31,11 @@ object PlusUpgrade {
         if (old.contains("shader_id") && !context.getSharedPreferences("shader", Context.MODE_PRIVATE).contains("default")) {
             when (val id = old.getString("shader_id", null)) {
                 "gba_color", "gba_color_soft" -> {
-                    ShaderSettings.setDefault(context, ShaderPreset.OFF)
+                    ShaderSettings.setDefault(context, ShaderChoice.OFF)
                     if (!context.getSharedPreferences("color", Context.MODE_PRIVATE).contains("default"))
                         ColorSettings.setDefault(context, ColorCorrection.GBA)
                 }
-                else -> ShaderSettings.setDefault(context, ShaderPreset.byId(id))
+                else -> ShaderSettings.setDefault(context, ShaderChoice.Builtin(ShaderPreset.byId(id)))
             }
         }
         state.edit().putBoolean("upstream_018", true).apply()

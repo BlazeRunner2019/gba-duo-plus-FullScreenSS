@@ -26,7 +26,6 @@ import com.khumam.gbaduo.companion.android.CompanionOverlay
 import com.khumam.gbaduo.achievements.AchievementPopups
 import com.khumam.gbaduo.achievements.HardcoreMode
 import com.khumam.gbaduo.achievements.RetroAchievements
-import com.khumam.gbaduo.achievements.AchievementPopups
 import com.khumam.gbaduo.companion.WideControl
 import com.khumam.gbaduo.debug.StudioConnectionSettings
 import com.khumam.gbaduo.companion.AmbientControl
@@ -65,11 +64,9 @@ import com.khumam.gbaduo.player.singlescreen.SingleScreenPlayerHost
 import com.khumam.gbaduo.player.singlescreen.SingleScreenQuickActions
 import com.khumam.gbaduo.player.singlescreen.SingleScreenWindows
 import com.khumam.gbaduo.player.singlescreen.StartupTasks
-import com.khumam.gbaduo.controls.ControlPrefs
 import com.khumam.gbaduo.controls.TouchControlsSettings
 import com.khumam.gbaduo.controls.HotkeyAction
 import com.khumam.gbaduo.emu.KeyResult
-import com.khumam.gbaduo.storage.GameSettingsKeys
 import com.khumam.gbaduo.storage.GameStorage
 import com.khumam.gbaduo.storage.LegacyMigration
 import com.khumam.gbaduo.storage.SaveMirror
