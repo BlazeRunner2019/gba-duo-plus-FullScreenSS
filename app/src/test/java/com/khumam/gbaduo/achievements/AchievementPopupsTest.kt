@@ -49,4 +49,46 @@ class AchievementPopupsTest {
         }
         popup.detach()
     }
+
+    @Test fun popupSitsAtTheTopCentreOfTheGameArea() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val host = FrameLayout(activity)
+        activity.setContentView(host)
+        fun layout() {
+            host.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY))
+            host.layout(0, 0, 720, 1280)
+        }
+        layout()
+        // The game on the lower half, as in SS "companion first".
+        val game = android.graphics.Rect(40, 640, 680, 1200)
+        val popup = AchievementPopups(host) { game }
+        popup.onEvent(RetroAchievements.EVENT_ACHIEVEMENT, "First steps", "Start the game.", 5, null)
+        layout()
+        val card = host.getChildAt(0)
+        val margin = (16 * activity.resources.displayMetrics.density).toInt()
+        assertEquals(game.top + margin, card.top)
+        assertTrue(Math.abs((card.left + card.right) / 2 - game.centerX()) <= 1)
+        assertTrue(card.left >= game.left && card.right <= game.right)
+        popup.detach()
+    }
+
+    @Test fun withoutAGameAreaThePopupSitsAtTheTopCentreOfTheWindow() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val host = FrameLayout(activity)
+        activity.setContentView(host)
+        fun layout() {
+            host.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY))
+            host.layout(0, 0, 720, 1280)
+        }
+        layout()
+        val popup = AchievementPopups(host)
+        popup.onEvent(RetroAchievements.EVENT_ACHIEVEMENT, "First steps", "Start the game.", 5, null)
+        layout()
+        val card = host.getChildAt(0)
+        assertTrue(card.top < host.height / 4)
+        assertTrue(Math.abs((card.left + card.right) / 2 - host.width / 2) <= 1)
+        popup.detach()
+    }
 }
