@@ -27,8 +27,8 @@ class QuickMenu(
     private val onAchievements: (((() -> Unit)) -> Unit)? = null,
     /** Opens the Cheats screen; it calls back when closed. Not offered in hardcore mode. */
     private val onCheats: (((() -> Unit)) -> Unit)? = null,
-    /** Single-screen only: the current touch-controls label and the action that flips it. */
-    private val touchControls: Pair<() -> String, () -> Unit>? = null,
+    /** Single-screen only: each layout toggle's current label and the action that flips it. */
+    private val screenToggles: List<Pair<() -> String, () -> Unit>> = emptyList(),
 ) {
     private var ffSpeed = 2
     private var shader = initialShader
@@ -63,7 +63,7 @@ class QuickMenu(
             add(context.getString(R.string.shader_label, shader.displayName) to ::cycleShader)
             add(context.getString(R.string.tilt_label, tilt.displayName) to ::cycleTiltShift)
             add(context.getString(if (integerScaling) R.string.scale_label_on else R.string.scale_label_off) to ::toggleIntegerScaling)
-            touchControls?.let { (label, toggle) -> add(label() to { toggle(); emu.paused = false }) }
+            screenToggles.forEach { (label, toggle) -> add(label() to { toggle(); emu.paused = false }) }
             onAchievements?.let { open ->
                 add("RetroAchievements" to {
                     externalMenuShowing = true
