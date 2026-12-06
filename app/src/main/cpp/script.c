@@ -336,6 +336,36 @@ static int l_mem_read(lua_State* L) {
 /* mem.write* — only from a tap, only RAM, capped (bus.h, memwrite.c)       */
 /* ------------------------------------------------------------------------ */
 
+/* The pack's declared write ranges (manifest `writes`); count < 0: none declared. */
+static uint32_t g_writeStarts[SCRIPT_WRITE_RANGES_MAX], g_writeEnds[SCRIPT_WRITE_RANGES_MAX];
+static int g_writeRangeCount = -1;
+
+void gbaduo_script_set_write_ranges(const uint32_t* starts, const uint32_t* ends, int count) {
+    if (count < 0 || !starts || !ends) {
+        g_writeRangeCount = -1;
+        return;
+    }
+    if (count > SCRIPT_WRITE_RANGES_MAX) count = SCRIPT_WRITE_RANGES_MAX;
+    int kept = 0;
+    for (int i = 0; i < count; i++) {
+        if (starts[i] > ends[i]) continue; /* the manifest parser refuses these; never widen on bad input */
+        g_writeStarts[kept] = starts[i];
+        g_writeEnds[kept] = ends[i];
+        kept++;
+    }
+    g_writeRangeCount = kept;
+}
+
+static bool write_declared(uint32_t address, size_t size) {
+    if (g_writeRangeCount < 0) return true;
+    uint32_t last = address + (uint32_t) (size - 1);
+    if (last < address) return false;
+    for (int i = 0; i < g_writeRangeCount; i++) {
+        if (address >= g_writeStarts[i] && last <= g_writeEnds[i]) return true;
+    }
+    return false;
+}
+
 /* Every refusal returns false plus why, so a pack can show it on the companion screen. */
 static int write_refused(lua_State* L, const char* why) {
     lua_pushboolean(L, 0);
@@ -355,6 +385,9 @@ static int write_checked(lua_State* L, lua_Integer address, const uint8_t* bytes
     }
     if (size > g_script.tapBytesLeft) {
         return write_refused(L, "at most 256 bytes per tap");
+    }
+    if (!write_declared((uint32_t) address, size)) {
+        return write_refused(L, "outside the addresses the pack's manifest declares in 'writes'");
     }
     if (!gbaduo_write_bytes((uint32_t) address, bytes, size)) {
         return write_refused(L, "not writable RAM");
@@ -2604,6 +2637,25 @@ Java_com_khumam_gbaduo_emu_NativeCore_setGameVariant(JNIEnv* env, jobject thiz, 
     const char* chars = id ? (*env)->GetStringUTFChars(env, id, NULL) : NULL;
     gbaduo_script_set_variant(chars);
     if (chars) (*env)->ReleaseStringUTFChars(env, id, chars);
+}
+
+/* The manifest's `writes`: [start0, end0, start1, end1, ...]; null = none declared. */
+JNIEXPORT void JNICALL
+Java_com_khumam_gbaduo_emu_NativeCore_setWriteRanges(JNIEnv* env, jobject thiz, jlongArray pairs) {
+    if (!pairs) {
+        gbaduo_script_set_write_ranges(NULL, NULL, -1);
+        return;
+    }
+    jsize n = (*env)->GetArrayLength(env, pairs) / 2;
+    if (n > SCRIPT_WRITE_RANGES_MAX) n = SCRIPT_WRITE_RANGES_MAX;
+    jlong values[SCRIPT_WRITE_RANGES_MAX * 2];
+    (*env)->GetLongArrayRegion(env, pairs, 0, n * 2, values);
+    uint32_t starts[SCRIPT_WRITE_RANGES_MAX], ends[SCRIPT_WRITE_RANGES_MAX];
+    for (jsize i = 0; i < n; i++) {
+        starts[i] = (uint32_t) values[i * 2];
+        ends[i] = (uint32_t) values[i * 2 + 1];
+    }
+    gbaduo_script_set_write_ranges(starts, ends, (int) n);
 }
 
 /* null = the pack supports this ROM; else why not ("" when probe() gave no reason). */

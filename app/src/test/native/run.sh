@@ -19,9 +19,16 @@ clang $flags -DGBADUO_HOST_TEST -DLUA_PATTERN_STEP_HOOK=gbaduo_pattern_step -I"$
     "$here/script_harness.c" "$here/fake_bus.c" "$cpp/script.c" "$cpp/wide.c" "$cpp/memwrite.c" $lua_sources \
     -lm -lpthread -o "$out/script_harness"
 
+python3 "$here/fe7_fake_rom.py" "$out/fe7_fake.gba" > /dev/null
+cp "$out/fe7_fake.gba.h" "$out/fe7_fake_rom.h"
+clang $flags -DGBADUO_HOST_TEST -DLUA_PATTERN_STEP_HOOK=gbaduo_pattern_step -I"$cpp" -I"$lua" -I"$here" -I"$out" \
+    "$here/gba_packs_harness.c" "$here/fake_bus.c" "$cpp/script.c" "$cpp/wide.c" "$cpp/memwrite.c" $lua_sources \
+    -lm -lpthread -o "$out/gba_packs_harness"
+
 clang $flags -I"$cpp" -I"$here" \
     "$here/wide_harness.c" "$here/fake_bus.c" "$cpp/wide.c" \
     -lm -o "$out/wide_harness"
 
 ASAN_OPTIONS=detect_leaks=${DETECT_LEAKS:-0} UBSAN_OPTIONS=print_stacktrace=1 "$out/wide_harness"
 ASAN_OPTIONS=detect_leaks=${DETECT_LEAKS:-0} UBSAN_OPTIONS=print_stacktrace=1 "$out/script_harness"
+ASAN_OPTIONS=detect_leaks=${DETECT_LEAKS:-0} UBSAN_OPTIONS=print_stacktrace=1 "$out/gba_packs_harness" "$root/gba-packs" "$out/fe7_fake.gba"

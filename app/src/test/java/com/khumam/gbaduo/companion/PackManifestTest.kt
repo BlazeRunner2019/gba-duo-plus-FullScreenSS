@@ -164,6 +164,42 @@ class PackManifestTest {
         assertFalse(manifest.canWriteMemory)
     }
 
+    // ---- writes: the addresses a memory-write pack declares ------------------------------
+
+    private fun writes(entries: String, permissions: String = """["memory-write"]""") = PackManifest.parse(
+        validJson.replace(""""formatVersion": 1""", """"formatVersion": 3, "permissions": $permissions, "writes": $entries"""))
+
+    @Test
+    fun writesParseRangesAndSingleAddresses() {
+        val m = writes("""[["7ECC24", "7ECC47"], "0x7ECC7A"]""")
+        assertEquals(listOf(0x7ECC24L..0x7ECC47L, 0x7ECC7AL..0x7ECC7AL), m.writeRanges)
+    }
+
+    @Test
+    fun noWritesMeansNoDeclaredRanges() {
+        assertTrue(PackManifest.parse(validJson).writeRanges.isEmpty())
+    }
+
+    @Test(expected = PackManifest.InvalidManifestException::class)
+    fun writesNeedTheMemoryWritePermission() {
+        writes("""[["7ECC24", "7ECC47"]]""", permissions = "[]")
+    }
+
+    @Test(expected = PackManifest.InvalidManifestException::class)
+    fun writesRefuseABackwardRange() {
+        writes("""[["7ECC47", "7ECC24"]]""")
+    }
+
+    @Test(expected = PackManifest.InvalidManifestException::class)
+    fun writesRefuseGarbage() {
+        writes("""[["7ECC24", "nope"]]""")
+    }
+
+    @Test(expected = PackManifest.InvalidManifestException::class)
+    fun writesRefuseAnEmptyList() {
+        writes("[]")
+    }
+
     // ---- match.variants (formatVersion 5) ------------------------------------------------
 
     private fun variantPack(variants: String, topLevel: String = "") = PackManifest.parse(

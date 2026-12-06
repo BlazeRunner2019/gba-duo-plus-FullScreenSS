@@ -30,6 +30,17 @@ typedef void (*gbaduo_push_args)(struct lua_State* L, void* userdata);
  */
 void gbaduo_script_set_variant(const char* id);
 
+/** Most address ranges a pack may declare in its manifest's `writes`. */
+#define SCRIPT_WRITE_RANGES_MAX 32
+
+/**
+ * The address ranges ([starts][i] to [ends][i], both inclusive) the pack's manifest declares it writes (`writes`):
+ * from then on mem.write* in either sandbox refuses anything outside them, on top of every other check.
+ * [count] < 0: the pack declares none, and only those other checks apply (writable RAM, a tap, the permission).
+ * Kept across script loads until set again.
+ */
+void gbaduo_script_set_write_ranges(const uint32_t* starts, const uint32_t* ends, int count);
+
 /** Replaces any loaded script with [source]; runs its top level, then init(). False on failure. */
 bool gbaduo_script_load(const char* source, const char* packDir);
 

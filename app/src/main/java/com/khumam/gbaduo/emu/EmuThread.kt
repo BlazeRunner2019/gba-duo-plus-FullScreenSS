@@ -472,6 +472,8 @@ class EmuThread(
         // Before either script loads (game.lua comes after this): which of the pack's builds this ROM is.
         val variant = pack?.let { selectVariant(it) }
         NativeCore.setGameVariant(variant?.id)
+        // The addresses the pack says it writes (manifest `writes`), enforced natively for both scripts.
+        NativeCore.setWriteRanges(pack?.writeRanges?.takeIf { it.isNotEmpty() }?.flatMap { listOf(it.first, it.last) }?.toLongArray())
         if (pack != null && pack.variants.isNotEmpty()) Log.i(TAG, "pack '${pack.id}' variant: ${variant?.id ?: "none fits"}")
 
         val scriptFile = pack?.scriptFile ?: return
