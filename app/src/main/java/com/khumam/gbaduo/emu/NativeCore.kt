@@ -107,6 +107,12 @@ object NativeCore {
      */
     external fun probeScript(): String?
 
+    /**
+     * The pack manifest's `writes` as `[start0, end0, start1, end1, ...]` (inclusive addresses), or null when it
+     * declares none: from then on `mem.write*` in both sandboxes refuses anything outside them. Kept until set again.
+     */
+    external fun setWriteRanges(pairs: LongArray?)
+
     /** Calls the loaded script's `update(ui)`; returns its JSON-serialized table, or null on error. */
     external fun tickScript(): String?
 

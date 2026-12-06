@@ -57,6 +57,11 @@ data class PackManifest(
     val gameScriptFile: String? = null,
     /** `match.variants`, in the manifest's order (the first that fits wins); see [PackVariant]. */
     val variants: List<PackVariant> = emptyList(),
+    /**
+     * `writes`: the only addresses the pack's `mem.write*` may change (inclusive ranges), on top of the memory-write
+     * permission's own checks. Empty: the pack declares none (any writable RAM, as before).
+     */
+    val writeRanges: List<LongRange> = emptyList(),
     /** The screen the pack was drawn for and how it fits another one (`screen`, optional); see [PackScreen]. */
     val screen: PackScreen = PackScreen.DEFAULT,
 ) {
@@ -180,6 +185,7 @@ data class PackManifest(
             if (unknown.isNotEmpty()) {
                 throw InvalidManifestException("Unknown permission ${unknown.joinToString()}")
             }
+            val writeRanges = parseWrites(root.optJSONArray("writes"), permissions)
 
             val cursorNavigation = if (root.has("cursorNavigation")) {
                 try {
@@ -208,8 +214,39 @@ data class PackManifest(
                 cursorNavigation = cursorNavigation,
                 gameScriptFile = gameScriptFile,
                 variants = variants,
+                writeRanges = writeRanges,
                 screen = PackScreen.parse(root.optJSONObject("screen")),
             )
+        }
+
+        private const val MAX_WRITE_RANGES = 32
+
+        /**
+         * `"writes": [["7EE1E0", "7EE1E2"], "7ECC7A", ...]`: hex addresses, a pair for an inclusive range or one for a
+         * single byte. Only with the memory-write permission; at most [MAX_WRITE_RANGES].
+         */
+        private fun parseWrites(arr: JSONArray?, permissions: Set<String>): List<LongRange> {
+            if (arr == null) return emptyList()
+            if (MEMORY_WRITE !in permissions) throw InvalidManifestException("'writes' needs the $MEMORY_WRITE permission")
+            if (arr.length() == 0 || arr.length() > MAX_WRITE_RANGES) {
+                throw InvalidManifestException("'writes' needs 1 to $MAX_WRITE_RANGES ranges")
+            }
+            return (0 until arr.length()).map { i ->
+                val entry = arr.get(i)
+                val (start, end) = try {
+                    when (entry) {
+                        is JSONArray -> {
+                            require(entry.length() == 2)
+                            hex(entry.getString(0)) to hex(entry.getString(1))
+                        }
+                        else -> hex(entry.toString()).let { it to it }
+                    }
+                } catch (e: Exception) {
+                    throw InvalidManifestException("Invalid 'writes' entry ${i + 1}")
+                }
+                if (start < 0 || end > 0xFFFFFFFFL || start > end) throw InvalidManifestException("Invalid 'writes' range ${i + 1}")
+                start..end
+            }
         }
 
         /** A string or a list of strings, as `gameCode` may be written either way inside a variant. */

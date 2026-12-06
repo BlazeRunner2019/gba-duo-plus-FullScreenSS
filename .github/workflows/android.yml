@@ -43,7 +43,7 @@ jobs:
           --tests '*LatestCompanionSnapshotTest' --tests '*RetainedScriptSnapshotTest' --tests '*CssRasterGridTest'
           --tests '*ResponsiveCssTest' --tests '*GameTitleTest'
           --tests '*SaveSyncTest' --tests '*GameStorageTest'
-          --tests '*PackFingerprintTest' --tests '*PackManifestTest'
+          --tests '*PackFingerprintTest' --tests '*PackManifestTest' --tests '*GbaPacksTest'
           --tests '*PackCatalogTest' --tests '*PackDownloaderTest' --tests '*PackUpdatesTest'
           --tests '*WideControlTest' --tests '*GameScriptAccessTest'
           --tests '*ScreenFitTest' --tests '*WideViewTest' --tests '*TiltShiftTest'
@@ -55,6 +55,13 @@ jobs:
           --tests '*AutomaticBuilderCoreTest' --tests '*BuilderRomSourceTest'
           --tests '*InstalledPackStorageTest'
           --tests '*BuilderLanguageTest' --tests '*Artwork*Test' --tests '*SteamGridDbTest'
+      - name: GBA pack pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gba-pack-screens
+          path: app/build/gba-pack-screens/
+          if-no-files-found: ignore
       - run: ./gradlew :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:

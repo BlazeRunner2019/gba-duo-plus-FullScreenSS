@@ -413,6 +413,11 @@ The checks live in the app, not in the pack's Lua, so a pack can't skip them:
   `0x03000000`-`0x03007FFF`; GB/GBC work RAM `0xC000`-`0xDFFF` and high RAM
   `0xFF80`-`0xFFFE`. ROM, I/O registers, video memory, the save, and mirrors of
   RAM are refused. A write must fit entirely inside one region.
+- **Declared addresses (optional).** A pack may list the only addresses it
+  writes, as inclusive hex ranges or single addresses:
+  `"writes": [["0202BD50", "0202CE8F"], "0203A720"]` (needs `memory-write`, 1 to 32
+  entries). The app then refuses every write outside them, for `main.lua` and
+  `game.lua` alike. Without `writes`, any RAM above may be written.
 - **Size.** At most 64 bytes per call and 256 bytes per tap.
 - **The player.** Writing is off until the player turns on **Settings > Packs
   can change games**. Then the first time a pack is about to change a game, the
