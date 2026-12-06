@@ -138,6 +138,7 @@ ITEMS_DATA = {
     0x14: ("Javelin", 1, 0x1, 20, 6, 65, 11, 0, 0x12, 1),
     0x6C: ("Vulnerary", 9, 0x0, 3, 0, 0, 0, 0, 0x00, 0),
     0x4B: ("Heal", 4, 0x4, 30, 0, 0, 0, 0, 0x11, 1),
+    0x79: ("Door Key", 9, 0x0, 1, 0, 0, 0, 0, 0x00, 0),
 }
 for iid, (name, typ, attr, uses, mt, hit, wt, crit, rng, rank) in ITEMS_DATA.items():
     a = ITEMS + iid * 0x24
@@ -156,6 +157,8 @@ for iid, (name, typ, attr, uses, mt, hit, wt, crit, rng, rank) in ITEMS_DATA.ite
 # Chapter 0 (both modes' titles) and its goal.
 u16(CHAPTERS + 0x70, text("Ch. 19: Test Gate"))
 u16(CHAPTERS + 0x72, text("Ch. 19: Test Gate"))
+u16(CHAPTERS + 0x98 + 0x70, text("Chapter 19: Dragon's Gate"))      # chapter 1: one the guide hints know
+u16(CHAPTERS + 0x98 + 0x72, text("Chapter 20: Dragon's Gate"))
 u16(CHAPTERS + 0x8C, text("Seize the throne"))
 
 # The pointers the main.lua harness pokes into RAM need to know where classes and characters are.

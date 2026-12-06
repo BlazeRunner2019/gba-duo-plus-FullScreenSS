@@ -9,6 +9,7 @@ local CODE = "AE7Y"
 local CODES = { ["AE7Y"] = true, ["AE7E"] = true }   -- both releases; RELEASES below has their ROM tables
 actions = actions or {}
 local MAP = pack.require("map")
+local HINTS = pack.require("hints")
 
 -- RAM
 local UNITS, USTRIDE, NBLUE = 0x0202BD50, 0x48, 62
@@ -204,6 +205,7 @@ end
 -- ---------------------------------------------------------------- live alerts
 local seenLv, seenCid, primed = {}, {}, false
 local toast, tick, toastId = nil, 0, 0
+local hoverId, hoverSerial = 0, 0
 
 local function watch(list)
   local news
@@ -244,7 +246,7 @@ end
 local function mapView(list, ui)
   local mp = { has = false, none = true, status = "The map shows here during a chapter.", roster = {}, noRoster = true,
                fielded = "0", title = "", image = "", dangerOn = ui.dangerOff ~= "1", cursorText = "", cursorHot = false,
-               cursorSafe = false, player = "0", enemy = "0", ally = "0", turn = "-" }
+               cursorSafe = false, player = "0", enemy = "0", ally = "0", turn = "-", hoverId = 0 }
   mp.dangerLabel = mp.dangerOn and "ON" or "OFF"
   mp.dangerToggle = mp.dangerOn and "1" or ""
   local mv = { on = false, text = "", hot = false, safe = false }
@@ -303,6 +305,7 @@ local function mapView(list, ui)
     local occ = b.units[cy]:byte(cx + 1)
     local who = occ ~= 0 and byId[occ] or nil
     local where = who and who.id >= 128 and "Enemy tile" or "Cursor tile"
+    if who and who.id >= 65 then mp.hoverId = who.id end
     if counting then mp.cursorText = "Checking how far " .. plural(nEnemies) .. " can reach..."
     else
       mp.cursorText = where .. ": " .. (n == 0 and "no enemy can attack here" or (plural(n) .. " can attack here"))
@@ -434,6 +437,151 @@ local function weaponsPage(u, list)
   return { ranks = ranks, sups = sups, noSup = #sups == 0, supCount = supCount }
 end
 
+-- ---------------------------------------------------------------- the enemy (or green unit) under the game's cursor
+-- What the game's own stat screen would show for it: stats, then the inventory with what can be had from it. A unit
+-- with the drop flag (unit state 0x1000) drops its last item when defeated; a thief can steal any item that isn't a
+-- weapon or a staff (and only when faster than the holder).
+local DROP_FLAG = 0x1000
+
+local function stealable(it) return not it.weapon and not it.staff end
+
+local function foeView(id)
+  local a = MAP.unitAddress(id)
+  local u = a and readUnit(a)
+  if not u then return nil end
+  local drops = u.state & DROP_FLAG ~= 0
+  local s = equipped(u)
+  local rows, nDrop, nSteal = {}, 0, 0
+  for i, e in ipairs(u.items) do
+    local it = item(e.id)
+    local drop = drops and i == #u.items
+    local steal = stealable(it)
+    if drop then nDrop = nDrop + 1 end
+    if steal then nSteal = nSteal + 1 end
+    rows[#rows + 1] = { name = it.name, icon = icon(it.icon), uses = it.unbreakable and "--" or (e.left .. "/" .. it.uses),
+                        eq = s ~= nil and s.slot == e.slot, drop = drop, steal = steal and not drop,
+                        both = drop and steal, tag = drop and (steal and "DROP/STEAL" or "DROPS") or (steal and "STEAL" or "") }
+  end
+  local p = portrait(u.pid) or {}
+  local b = battleStats(u)
+  local pd = personal(u, {})
+  local hint
+  if nDrop > 0 and nSteal > 0 then hint = "Drops its last item when defeated. Thieves can steal the marked items."
+  elseif nDrop > 0 then hint = "Drops its last item when defeated."
+  elseif nSteal > 0 then hint = "A thief faster than it can steal the marked items."
+  else hint = "Nothing to steal, and it drops nothing." end
+  return {
+    id = id, name = u.name, cls = u.cls, lv = tostring(u.lv), hp = u.hp .. "/" .. u.mhp,
+    side = id >= 128 and "ENEMY" or "ALLY", enemy = id >= 128, ally = id < 128,
+    mini = p.mini or "", hasMini = p.mini ~= nil, grid = pd.grid, cond = COND[u.cond] or "---",
+    rows = rows, empty = #rows == 0, hint = hint,
+    atk = tostring(b.atk), hit = tostring(b.hit), avoid = tostring(b.avoid), crit = tostring(b.crit), rng = tostring(b.rng),
+  }
+end
+
+-- ---------------------------------------------------------------- chapter notes (Status): read off the live map
+-- Only what is on the map right now, the way the player could find it by checking each enemy and tile: items that
+-- can be stolen or will drop, villages still open, chests and doors, shops. FE terrain ids (FE7 = FE8's table).
+local T_VILLAGE, T_ARMORY, T_VENDOR, T_ARENA, T_DOOR, T_CHEST = 0x03, 0x06, 0x07, 0x08, 0x1E, 0x21
+
+local function nameList(counts, order, max)
+  local parts = {}
+  for _, n in ipairs(order) do
+    if #parts >= max then parts[#parts + 1] = "..."; break end
+    parts[#parts + 1] = counts[n] > 1 and (n .. " x" .. counts[n]) or n
+  end
+  return table.concat(parts, ", ")
+end
+
+-- The guide's hints for this chapter (hints.lua): each row's details stay hidden until tapped. ui.rv holds which are
+-- open, as "<chapter key>:<0/1 per row>", so a new chapter starts with every row hidden.
+local function chapterHints(ui, title, bosses)
+  local rows, key = HINTS.find(title, bosses)
+  local out = { hints = {}, hasHints = false, noHints = true }
+  if not rows then return out end
+  local open = ""
+  local rv = ui.rv or ""
+  if rv:sub(1, #key + 1) == key .. ":" then open = rv:sub(#key + 2) end
+  for i, r in ipairs(rows) do
+    local on = open:sub(i, i) == "1" and r.detail ~= ""
+    local bits = {}
+    for j = 1, #rows do
+      local b = open:sub(j, j) == "1"
+      if j == i then b = not b end
+      bits[j] = b and "1" or "0"
+    end
+    out.hints[i] = { label = r.label, short = r.short, detail = r.detail, open = on, closed = not on and r.detail ~= "",
+                     none = r.detail == "", flip = key .. ":" .. table.concat(bits), canTap = r.detail ~= "" }
+  end
+  out.hasHints, out.noHints = true, false
+  return out
+end
+
+local function chapterNotes(ui, title)
+  local notes = { has = false, steal = "None seen", drops = "None seen", places = "", greens = "" }
+  local b = MAP.board()
+  if not b then
+    notes.places = "The notes fill in during a chapter."
+    notes.hints, notes.hasHints, notes.noHints = {}, false, true
+    return notes
+  end
+  notes.has = true
+  local units = MAP.units(b)
+  local steal, stealOrder, drop, dropOrder = {}, {}, {}, {}
+  local greens, hidden = 0, 0
+  local bosses = {}
+  for _, m in ipairs(units) do
+    if m.id >= 65 and m.id < 128 then greens = greens + 1 end
+    if m.id >= 128 then
+      local u = readUnit(m.addr)
+      if u then
+        bosses[HINTS.norm(u.name)] = true
+        for i, e in ipairs(u.items) do
+          local it = item(e.id)
+          if u.state & DROP_FLAG ~= 0 and i == #u.items then
+            if not drop[it.name] then dropOrder[#dropOrder + 1] = it.name; drop[it.name] = 0 end
+            drop[it.name] = drop[it.name] + 1
+          elseif stealable(it) then
+            if not steal[it.name] then stealOrder[#stealOrder + 1] = it.name; steal[it.name] = 0 end
+            steal[it.name] = steal[it.name] + 1
+          end
+        end
+      end
+    end
+  end
+  for k = 0, NRED - 1 do                                   -- enemies the fog hides from the list above
+    local a = RED + k * USTRIDE
+    local st = mem.u32(a + 0xC)
+    if rom(mem.u32(a)) and mem.u8(a + 0x13) > 0 and st & 0x1000D == 0 and st & 0x200 ~= 0 then hidden = hidden + 1 end
+  end
+  if #stealOrder > 0 then notes.steal = nameList(steal, stealOrder, 4) end
+  if #dropOrder > 0 then notes.drops = nameList(drop, dropOrder, 4) end
+  local count = {}
+  for y = 0, b.h - 1 do
+    local row = b.terrain[y]
+    for x = 1, b.w do local t = row:byte(x); count[t] = (count[t] or 0) + 1 end
+  end
+  -- a village's gate is one tile; the game closes it (another terrain id) once it has been visited
+  local places = {}
+  local function add(n, one, many) if n and n > 0 then places[#places + 1] = n == 1 and one or (n .. " " .. many) end end
+  add(count[T_VILLAGE], "1 village to visit", "villages to visit")
+  add(count[T_CHEST], "1 closed chest", "closed chests")
+  add(count[T_DOOR], "1 door", "doors")
+  local shops = {}
+  if (count[T_ARMORY] or 0) > 0 then shops[#shops + 1] = "armory" end
+  if (count[T_VENDOR] or 0) > 0 then shops[#shops + 1] = "vendor" end
+  if (count[T_ARENA] or 0) > 0 then shops[#shops + 1] = "arena" end
+  if #shops > 0 then places[#places + 1] = table.concat(shops, ", ") end
+  notes.places = #places > 0 and table.concat(places, ", ") or "No villages, chests or shops"
+  notes.greens = greens > 0 and (greens == 1 and "1 green unit on the map" or (greens .. " green units on the map")) or ""
+  notes.hasGreens = greens > 0
+  notes.fog = hidden > 0 and "Fog hides some enemies: their items aren't counted yet." or ""
+  notes.hasFog = hidden > 0
+  local h = chapterHints(ui, title, bosses)
+  notes.hints, notes.hasHints, notes.noHints = h.hints, h.hasHints, h.noHints
+  return notes
+end
+
 local TABS = { "All", "Sword", "Lance", "Axe", "Bow", "Staff", "Anima", "Light", "Dark", "Item" }
 local PERPAGE = 12
 
@@ -548,6 +696,22 @@ function update(ui)
   out.wp = weaponsPage(u, list)
   out.sup = supplyPage(ui, u)
   out.st = statusPage(list)
+  out.cn = chapterNotes(ui, out.st.title)
+  out.cnOn = ui.notesOn == "1"
+
+  -- the card for the enemy under the cursor: shown while the cursor rests on it, until tapped away
+  local hov = out.mp.hoverId or 0
+  if hov ~= hoverId then hoverId = hov; hoverSerial = hoverSerial + 1 end
+  out.foeOff = ui.foeOff == "1"
+  out.foeLabel = out.foeOff and "OFF" or "ON"
+  out.foeToggle = out.foeOff and "" or "1"
+  local foe = hov > 0 and not out.foeOff and ui.page ~= "settings" and ui.foeHide ~= tostring(hoverSerial)
+              and foeView(hov) or nil
+  out.foeOn = foe ~= nil
+  out.foe = foe or { id = 0, name = "", cls = "", lv = "", hp = "", side = "", enemy = false, ally = false, mini = "",
+                     hasMini = false, grid = {}, cond = "", rows = {}, empty = true, hint = "", atk = "", hit = "",
+                     avoid = "", crit = "", rng = "" }
+  out.foeKey = tostring(hoverSerial)
 
   local on = toast ~= nil and tick < toast.untilTick and (tonumber(ui.toastHide) or -1) ~= toast.id
   out.toastOn = on

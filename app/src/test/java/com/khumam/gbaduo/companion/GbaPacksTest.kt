@@ -142,6 +142,12 @@ class GbaPacksTest {
     @Test
     fun blazingBladeSettings() = page("fe7-settings", "settings")
 
+    @Test
+    fun blazingBladeEnemyCard() = page("fe7-enemy-card", "unit", mapOf("foeOn" to true))
+
+    @Test
+    fun blazingBladeChapterNotes() = page("fe7-chapter-notes", "status", mapOf("cnOn" to true))
+
     /** As [PackScreenshotTest]: PixelCopy of the root, drawn synchronously by Robolectric. */
     private fun capture(): Bitmap {
         val node = compose.onRoot().fetchSemanticsNode()

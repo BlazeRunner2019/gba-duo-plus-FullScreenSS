@@ -130,13 +130,15 @@ static void chapter(void) {
     static const uint16_t eliwood[5] = {0x2E01, 0x2802, 0x036C, 0, 0};        // Iron Sword 46, Rapier 40, Vulnerary 3
     static const uint16_t lyn[5] = {0x2E01, 0, 0, 0, 0};
     static const uint16_t kent[5] = {0x1414, 0, 0, 0, 0};
-    static const uint16_t axe[5] = {0x2D1F, 0, 0, 0, 0};
+    static const uint16_t axe[5] = {0x2D1F, 0x036C, 0x0179, 0, 0};   // Iron Axe, Vulnerary, Door Key (dropped)
     static const uint16_t bow[5] = {0x2D2D, 0, 0, 0, 0};
     static const uint16_t staff[5] = {0x1E4B, 0, 0, 0, 0};
     unit(1, FE7_CHAR_ELIWOOD, FE7_CLASS_LORD, 3, 3, 0, 20, eliwood);
     unit(2, FE7_CHAR_LYN, FE7_CLASS_BLADE_LORD, 10, 3, 0, 21, lyn);
     unit(3, FE7_CHAR_KENT, FE7_CLASS_KNIGHT, 0xFF, 0xFF, 0x8, 30, kent);   // benched
-    unit(129, FE7_CHAR_BATTA, FE7_CLASS_BRIGAND, 5, 3, 0, 25, axe);
+    unit(129, FE7_CHAR_BATTA, FE7_CLASS_BRIGAND, 5, 3, 0x1000, 25, axe);   // drops its last item
+    poke8(TGRID + 0, 0x03);                                  // a village in the top-left corner
+    poke8(TGRID + (uint32_t) (9 * MAPW + 14), 0x21);         // a closed chest in the bottom-right one
     unit(130, FE7_CHAR_GROZNYI, FE7_CLASS_ARCHER, 12, 6, 0, 22, bow);
     unit(131, FE7_CHAR_GROZNYI, FE7_CLASS_ARCHER, 1, 9, 0, 22, staff);      // a healer: no threat
     // Eliwood and Lyn: 80 points, their C conversation is ready; Eliwood and Kent: 100 (C, 100/160).
@@ -193,6 +195,39 @@ static void reads(void) {
         "eq(r.u.name, 'Eliwood', 'name'); eq(#r.pd.grid, 9, 'stats'); eq(r.pd.grid[7].label, 'Mov', 'mov'); eq(r.pd.grid[7].value, '5', 'mov value')\n"
         "eq(#r.it.rows, 3, 'items'); eq(r.it.rows[1].eq, true, 'iron sword equipped'); eq(r.ud.text, '1 enemy can attack', 'chip')\n"
         "eq(r.nav_unit, true, 'tab lit')");
+    // The enemy card: the game's cursor resting on the brigand.
+    poke16(0x0202BBCC, 5); poke16(0x0202BBCE, 3);
+    CHECK("{ page = 'unit' }", 1,
+        "eq(r.foeOn, true, 'card'); local f = r.foe; eq(f.side, 'ENEMY', 'side'); eq(f.enemy, true, 'red'); eq(#f.rows, 3, 'items')\n"
+        "eq(f.rows[1].name, 'Iron Axe', 'axe'); eq(f.rows[1].eq, true, 'equipped'); eq(f.rows[1].tag, '', 'axe stays')\n"
+        "eq(f.rows[2].name, 'Vulnerary', 'vulnerary'); eq(f.rows[2].tag, 'STEAL', 'steal'); eq(f.rows[2].steal, true, 'steal flag')\n"
+        "eq(f.rows[3].name, 'Door Key', 'key'); eq(f.rows[3].tag, 'DROP/STEAL', 'drops'); eq(f.rows[3].drop, true, 'drop flag')\n"
+        "eq(#f.grid, 9, 'stats'); eq(f.hp, '25/30', 'hp'); eq(r.foeKey, '1', 'key')\n"
+        "eq(f.hint, 'Drops its last item when defeated. Thieves can steal the marked items.', 'hint')");
+    CHECK("{ page = 'unit', foeHide = '1' }", 1, "eq(r.foeOn, false, 'tapped away')");
+    CHECK("{ page = 'unit', foeOff = '1' }", 1, "eq(r.foeOn, false, 'setting off'); eq(r.foeLabel, 'OFF', 'label')");
+    CHECK("{ page = 'settings' }", 1, "eq(r.foeOn, false, 'not over settings')");
+    poke16(0x0202BBCC, 3); poke16(0x0202BBCE, 3);
+    CHECK("{ page = 'unit' }", 1, "eq(r.foeOn, false, 'own unit: no card')");
+
+    // Chapter notes (Status): read off the live map.
+    CHECK("{ page = 'status', notesOn = '1' }", 1,
+        "eq(r.cnOn, true, 'open'); eq(r.cn.steal, 'Vulnerary', 'steal'); eq(r.cn.drops, 'Door Key', 'drops')\n"
+        "eq(r.cn.places, '1 village to visit, 1 closed chest', 'places'); eq(r.cn.hasFog, false, 'no fog')");
+
+    CHECK("{ page = 'status' }", 1, "eq(r.cn.hasHints, false, 'test map: no guide notes'); eq(r.cn.noHints, true, 'says so')");
+    // The guide's hints: Dragon's Gate. Every row starts hidden; a row's tap opens only that row, a second tap closes it.
+    poke8(CHAP + 0xE, 1);
+    CHECK("{ page = 'status', notesOn = '1' }", 1,
+        "local h = r.cn.hints; eq(r.cn.hasHints, true, 'hints'); eq(#h, 5, 'rows'); eq(h[1].label, 'REINFORCEMENTS', 'first')\n"
+        "eq(h[1].open, false, 'hidden'); eq(h[1].closed, true, 'tap to show'); eq(h[3].short, 'Two hidden on this map', 'shop short')\n"
+        "eq(h[4].none, true, 'no side chapter'); eq(h[1].flip, 'dragonsgate:10000', 'flip first'); eq(h[3].flip, 'dragonsgate:00100', 'flip third')");
+    CHECK("{ page = 'status', rv = 'dragonsgate:00100' }", 1,
+        "local h = r.cn.hints; eq(h[3].open, true, 'third open'); eq(h[1].open, false, 'first still hidden'); eq(h[2].open, false, 'second hidden')\n"
+        "eq(h[3].flip, 'dragonsgate:00000', 'tap again hides'); eq(h[1].flip, 'dragonsgate:10100', 'open another too')");
+    CHECK("{ page = 'status', rv = 'theblackshadow:11111' }", 1, "eq(r.cn.hints[1].open, false, 'another chapter: all hidden')");
+    poke8(CHAP + 0xE, 0);
+
     CHECK("{ page = 'weapons', unit = 1 }", 1,
         "local s = r.wp.sups; eq(#s, 2, 'supports'); eq(s[1].name, 'Lyn', 'partner'); eq(s[1].pts, '80/80', 'pts'); eq(s[1].ready, true, 'ready')\n"
         "eq(s[1].level, '-', 'no level yet'); eq(s[2].name, 'Kent', 'kent'); eq(s[2].level, 'C', 'C'); eq(s[2].pts, '100/160', 'kent pts')\n"

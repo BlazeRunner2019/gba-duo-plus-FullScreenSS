@@ -244,6 +244,29 @@ status = page("status", [
     ]),
     box("st-time", [text("st-time-h", "PLAY TIME"), text("st-time-v", "{st.time}")]),
     text("st-mode", "{st.mode}  -  {st.army} units"),
+    button("cnbtn", [{"set": {"notesOn": "1"}}], [text("cnbtn-t", "CHAPTER NOTES")]),
+    # what can be had on this map, read off the live map and the enemies (main.lua chapterNotes)
+    box("cnwin", [
+        text("cn-h", "Chapter notes"),
+        button("cn-x", [{"set": {"notesOn": ""}}], [text("cn-x-t", "CLOSE")]),
+        box("cnscroll", [
+            text("cn-sec", "HEADS UP  -  tap a line to show or hide it", visibleIf="$cn.hasHints"),
+            lst("cn-hints", "$cn.hints", button("cn-hint", [{"set": {"rv": "{flip}"}}], [
+                box("cn-hl", [text("cn-l", "{label}"),
+                              text("cn-tap", "SHOW", visibleIf="$closed"), text("cn-tap", "HIDE", visibleIf="$open")]),
+                text("cn-s", "{short}"),
+                text("cn-d", "{detail}", visibleIf="$open"),
+            ], classIf={"open": "$open", "none": "$none"})),
+            text("cn-nohint", "No guide notes for this chapter.", visibleIf="$cn.noHints"),
+            text("cn-sec", "ON THE MAP NOW"),
+            box("cn-row", [text("cn-l", "CAN BE STOLEN"), text("cn-v", "{cn.steal}")]),
+            box("cn-row", [text("cn-l", "DROPPED ON DEFEAT"), text("cn-v", "{cn.drops}")]),
+            box("cn-row", [text("cn-l", "PLACES"), text("cn-v", "{cn.places}")]),
+            box("cn-row", [text("cn-l", "GREEN UNITS"), text("cn-v", "{cn.greens}")], visibleIf="$cn.hasGreens"),
+            text("cn-fog", "{cn.fog}", visibleIf="$cn.hasFog"),
+            text("cn-foot", "Hover an enemy on the map to see its whole inventory."),
+        ]),
+    ], visibleIf="$cnOn"),
 ], 5)
 
 waiting = box("page page-waiting", [
@@ -264,6 +287,10 @@ settings = page("settings", [
             box("set-text", [text("set-l", "DANGER ZONE ON THE MAP"),
                              text("set-c", "Shades every tile an enemy can attack this turn (twice as dense where two or more can).")]),
             text("set-v", "{mp.dangerLabel}")]),
+        button("setrow", [{"set": {"foeOff": "{foeToggle}"}}], [
+            box("set-text", [text("set-l", "ENEMY CARD"),
+                             text("set-c", "Shows the stats and items of the enemy under the game's cursor, with drops and steals.")]),
+            text("set-v", "{foeLabel}")]),
         box("set-text set-about", [text("set-l", "MOVE PREVIEW"),
                                    text("set-c", "While you move a unit, the bar at the top says how many enemies could attack the tile under the cursor.")]),
     ]),
@@ -278,6 +305,25 @@ root = box("main", [
             box("toast-mug", [img("toast-mug-i", "$toast.mini", visibleIf="$toast.hasMini")]),
             text("toast-title", "{toast.title}"), text("toast-name", "{toast.name}"), text("toast-sub", "{toast.sub}"),
         ], visibleIf="$toastOn"),
+        button("foe", [{"set": {"foeHide": "{foeKey}"}}], [
+            box("foe-head", [], classIf={"enemy": "$foe.enemy", "ally": "$foe.ally"}),
+            box("foe-mug", [img("foe-mug-i", "$foe.mini", visibleIf="$foe.hasMini")]),
+            text("foe-side", "{foe.side}"), text("foe-x", "TAP TO HIDE"),
+            text("foe-name", "{foe.name}"),
+            text("foe-sub", "{foe.cls}   LV {foe.lv}   HP {foe.hp}"),
+            lst("fgrid", "$foe.grid", box("fcell", [text("fc-l", "{label}"), text("fc-v", "{value}")])),
+            lst("frows", "$foe.rows", box("frow", [
+                img("f-icon", "$icon"), text("f-name", "{name}"), text("f-uses", "{uses}"), text("f-eq", "E", visibleIf="$eq"),
+                box("f-tag", [text("f-tag-t", "{tag}")], classIf={"drop": "$drop", "steal": "$steal", "both": "$both"}),
+            ])),
+            text("f-empty", "No items.", visibleIf="$foe.empty"),
+            box("fline", [
+                text("fl-l", "Atk"), text("fl-v", "{foe.atk}"), text("fl-l", "Hit"), text("fl-v", "{foe.hit}"),
+                text("fl-l", "Crt"), text("fl-v", "{foe.crit}"), text("fl-l", "Avo"), text("fl-v", "{foe.avoid}"),
+                text("fl-l", "Rng"), text("fl-v", "{foe.rng}"), text("fl-l", "Cond"), text("fl-v", "{foe.cond}"),
+            ]),
+            text("f-hint", "{foe.hint}"),
+        ], visibleIf="$foeOn"),
         box("mvstrip", [text("mv-t", "{mv.text}")], visibleIf="$mv.on", classIf={"hot": "$mv.hot", "safe": "$mv.safe"}),
     ], visibleIf="$ready"),
 ], id="screen")

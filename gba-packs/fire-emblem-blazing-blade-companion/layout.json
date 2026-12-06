@@ -2270,6 +2270,209 @@
           "text": "{st.mode}  -  {st.army} units"
          },
          {
+          "type": "button",
+          "class": "cnbtn",
+          "onClick": [
+           {
+            "set": {
+             "notesOn": "1"
+            }
+           }
+          ],
+          "children": [
+           {
+            "type": "text",
+            "class": "cnbtn-t",
+            "text": "CHAPTER NOTES"
+           }
+          ]
+         },
+         {
+          "type": "box",
+          "class": "cnwin",
+          "children": [
+           {
+            "type": "text",
+            "class": "cn-h",
+            "text": "Chapter notes"
+           },
+           {
+            "type": "button",
+            "class": "cn-x",
+            "onClick": [
+             {
+              "set": {
+               "notesOn": ""
+              }
+             }
+            ],
+            "children": [
+             {
+              "type": "text",
+              "class": "cn-x-t",
+              "text": "CLOSE"
+             }
+            ]
+           },
+           {
+            "type": "box",
+            "class": "cnscroll",
+            "children": [
+             {
+              "type": "text",
+              "class": "cn-sec",
+              "text": "HEADS UP  -  tap a line to show or hide it",
+              "visibleIf": "$cn.hasHints"
+             },
+             {
+              "type": "list",
+              "class": "cn-hints",
+              "items": "$cn.hints",
+              "template": {
+               "type": "button",
+               "class": "cn-hint",
+               "onClick": [
+                {
+                 "set": {
+                  "rv": "{flip}"
+                 }
+                }
+               ],
+               "children": [
+                {
+                 "type": "box",
+                 "class": "cn-hl",
+                 "children": [
+                  {
+                   "type": "text",
+                   "class": "cn-l",
+                   "text": "{label}"
+                  },
+                  {
+                   "type": "text",
+                   "class": "cn-tap",
+                   "text": "SHOW",
+                   "visibleIf": "$closed"
+                  },
+                  {
+                   "type": "text",
+                   "class": "cn-tap",
+                   "text": "HIDE",
+                   "visibleIf": "$open"
+                  }
+                 ]
+                },
+                {
+                 "type": "text",
+                 "class": "cn-s",
+                 "text": "{short}"
+                },
+                {
+                 "type": "text",
+                 "class": "cn-d",
+                 "text": "{detail}",
+                 "visibleIf": "$open"
+                }
+               ],
+               "classIf": {
+                "open": "$open",
+                "none": "$none"
+               }
+              }
+             },
+             {
+              "type": "text",
+              "class": "cn-nohint",
+              "text": "No guide notes for this chapter.",
+              "visibleIf": "$cn.noHints"
+             },
+             {
+              "type": "text",
+              "class": "cn-sec",
+              "text": "ON THE MAP NOW"
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "CAN BE STOLEN"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.steal}"
+               }
+              ]
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "DROPPED ON DEFEAT"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.drops}"
+               }
+              ]
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "PLACES"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.places}"
+               }
+              ]
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "GREEN UNITS"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.greens}"
+               }
+              ],
+              "visibleIf": "$cn.hasGreens"
+             },
+             {
+              "type": "text",
+              "class": "cn-fog",
+              "text": "{cn.fog}",
+              "visibleIf": "$cn.hasFog"
+             },
+             {
+              "type": "text",
+              "class": "cn-foot",
+              "text": "Hover an enemy on the map to see its whole inventory."
+             }
+            ]
+           }
+          ],
+          "visibleIf": "$cnOn"
+         },
+         {
           "type": "box",
           "class": "tabbar",
           "children": [
@@ -2480,6 +2683,40 @@
             ]
            },
            {
+            "type": "button",
+            "class": "setrow",
+            "onClick": [
+             {
+              "set": {
+               "foeOff": "{foeToggle}"
+              }
+             }
+            ],
+            "children": [
+             {
+              "type": "box",
+              "class": "set-text",
+              "children": [
+               {
+                "type": "text",
+                "class": "set-l",
+                "text": "ENEMY CARD"
+               },
+               {
+                "type": "text",
+                "class": "set-c",
+                "text": "Shows the stats and items of the enemy under the game's cursor, with drops and steals."
+               }
+              ]
+             },
+             {
+              "type": "text",
+              "class": "set-v",
+              "text": "{foeLabel}"
+             }
+            ]
+           },
+           {
             "type": "box",
             "class": "set-text set-about",
             "children": [
@@ -2667,6 +2904,207 @@
       }
      ],
      "visibleIf": "$toastOn"
+    },
+    {
+     "type": "button",
+     "class": "foe",
+     "onClick": [
+      {
+       "set": {
+        "foeHide": "{foeKey}"
+       }
+      }
+     ],
+     "children": [
+      {
+       "type": "box",
+       "class": "foe-head",
+       "children": [],
+       "classIf": {
+        "enemy": "$foe.enemy",
+        "ally": "$foe.ally"
+       }
+      },
+      {
+       "type": "box",
+       "class": "foe-mug",
+       "children": [
+        {
+         "type": "image",
+         "class": "foe-mug-i",
+         "src": "$foe.mini",
+         "visibleIf": "$foe.hasMini"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "class": "foe-side",
+       "text": "{foe.side}"
+      },
+      {
+       "type": "text",
+       "class": "foe-x",
+       "text": "TAP TO HIDE"
+      },
+      {
+       "type": "text",
+       "class": "foe-name",
+       "text": "{foe.name}"
+      },
+      {
+       "type": "text",
+       "class": "foe-sub",
+       "text": "{foe.cls}   LV {foe.lv}   HP {foe.hp}"
+      },
+      {
+       "type": "list",
+       "class": "fgrid",
+       "items": "$foe.grid",
+       "template": {
+        "type": "box",
+        "class": "fcell",
+        "children": [
+         {
+          "type": "text",
+          "class": "fc-l",
+          "text": "{label}"
+         },
+         {
+          "type": "text",
+          "class": "fc-v",
+          "text": "{value}"
+         }
+        ]
+       }
+      },
+      {
+       "type": "list",
+       "class": "frows",
+       "items": "$foe.rows",
+       "template": {
+        "type": "box",
+        "class": "frow",
+        "children": [
+         {
+          "type": "image",
+          "class": "f-icon",
+          "src": "$icon"
+         },
+         {
+          "type": "text",
+          "class": "f-name",
+          "text": "{name}"
+         },
+         {
+          "type": "text",
+          "class": "f-uses",
+          "text": "{uses}"
+         },
+         {
+          "type": "text",
+          "class": "f-eq",
+          "text": "E",
+          "visibleIf": "$eq"
+         },
+         {
+          "type": "box",
+          "class": "f-tag",
+          "children": [
+           {
+            "type": "text",
+            "class": "f-tag-t",
+            "text": "{tag}"
+           }
+          ],
+          "classIf": {
+           "drop": "$drop",
+           "steal": "$steal",
+           "both": "$both"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "text",
+       "class": "f-empty",
+       "text": "No items.",
+       "visibleIf": "$foe.empty"
+      },
+      {
+       "type": "box",
+       "class": "fline",
+       "children": [
+        {
+         "type": "text",
+         "class": "fl-l",
+         "text": "Atk"
+        },
+        {
+         "type": "text",
+         "class": "fl-v",
+         "text": "{foe.atk}"
+        },
+        {
+         "type": "text",
+         "class": "fl-l",
+         "text": "Hit"
+        },
+        {
+         "type": "text",
+         "class": "fl-v",
+         "text": "{foe.hit}"
+        },
+        {
+         "type": "text",
+         "class": "fl-l",
+         "text": "Crt"
+        },
+        {
+         "type": "text",
+         "class": "fl-v",
+         "text": "{foe.crit}"
+        },
+        {
+         "type": "text",
+         "class": "fl-l",
+         "text": "Avo"
+        },
+        {
+         "type": "text",
+         "class": "fl-v",
+         "text": "{foe.avoid}"
+        },
+        {
+         "type": "text",
+         "class": "fl-l",
+         "text": "Rng"
+        },
+        {
+         "type": "text",
+         "class": "fl-v",
+         "text": "{foe.rng}"
+        },
+        {
+         "type": "text",
+         "class": "fl-l",
+         "text": "Cond"
+        },
+        {
+         "type": "text",
+         "class": "fl-v",
+         "text": "{foe.cond}"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "class": "f-hint",
+       "text": "{foe.hint}"
+      }
+     ],
+     "visibleIf": "$foeOn"
     },
     {
      "type": "box",
