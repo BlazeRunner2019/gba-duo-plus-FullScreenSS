@@ -40,6 +40,121 @@
    }
   ]
  },
+ "cn": {
+  "drops": "Door Key",
+  "fog": "",
+  "greens": "",
+  "has": true,
+  "hasFog": false,
+  "hasGreens": false,
+  "places": "1 village to visit, 1 closed chest",
+  "steal": "Vulnerary"
+ },
+ "cnOn": false,
+ "foe": {
+  "ally": false,
+  "atk": "16",
+  "avoid": "20",
+  "cls": "Brigand",
+  "cond": "---",
+  "crit": "4",
+  "empty": false,
+  "enemy": true,
+  "grid": [
+   {
+    "label": "Str",
+    "max": false,
+    "value": "8"
+   },
+   {
+    "label": "Skl",
+    "max": false,
+    "value": "8"
+   },
+   {
+    "label": "Spd",
+    "max": false,
+    "value": "8"
+   },
+   {
+    "label": "Lck",
+    "max": false,
+    "value": "8"
+   },
+   {
+    "label": "Def",
+    "max": false,
+    "value": "8"
+   },
+   {
+    "label": "Res",
+    "max": false,
+    "value": "8"
+   },
+   {
+    "label": "Mov",
+    "max": false,
+    "value": "5"
+   },
+   {
+    "label": "Con",
+    "max": false,
+    "value": "5"
+   },
+   {
+    "label": "Aid",
+    "max": false,
+    "value": "4"
+   }
+  ],
+  "hasMini": false,
+  "hint": "Drops its last item when defeated. Thieves can steal the marked items.",
+  "hit": "91",
+  "hp": "25/30",
+  "id": 129,
+  "lv": "10",
+  "mini": "",
+  "name": "Batta",
+  "rng": "1",
+  "rows": [
+   {
+    "both": false,
+    "drop": false,
+    "eq": true,
+    "icon": "",
+    "name": "Iron Axe",
+    "steal": false,
+    "tag": "",
+    "uses": "45/45"
+   },
+   {
+    "both": false,
+    "drop": false,
+    "eq": false,
+    "icon": "",
+    "name": "Vulnerary",
+    "steal": true,
+    "tag": "STEAL",
+    "uses": "3/3"
+   },
+   {
+    "both": true,
+    "drop": true,
+    "eq": false,
+    "icon": "",
+    "name": "Door Key",
+    "steal": false,
+    "tag": "DROP/STEAL",
+    "uses": "1/1"
+   }
+  ],
+  "side": "ENEMY"
+ },
+ "foeKey": "1",
+ "foeLabel": "ON",
+ "foeOff": false,
+ "foeOn": false,
+ "foeToggle": "1",
  "hasNote": false,
  "it": {
   "atk": "13",

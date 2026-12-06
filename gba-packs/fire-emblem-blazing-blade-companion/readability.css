@@ -98,3 +98,24 @@
 .mc-t { letter-spacing: 0.95px; }
 .mc-turn { letter-spacing: 0.95px; }
 .mv-t { letter-spacing: 0.87px; }
+.foe-side { letter-spacing: 1.04px; }
+.foe-x { letter-spacing: 0.87px; }
+.foe-name { letter-spacing: 0.61px; }
+.foe-sub { letter-spacing: 0.87px; }
+.fc-l { letter-spacing: 0.87px; }
+.fc-v { letter-spacing: 0.87px; }
+.f-name { letter-spacing: 1.04px; }
+.f-uses { letter-spacing: 1.04px; }
+.f-eq { letter-spacing: 1.04px; }
+.f-tag-t { letter-spacing: 1.04px; }
+.f-empty { letter-spacing: 1.04px; }
+.fl-l { letter-spacing: 0.87px; }
+.fl-v { letter-spacing: 0.87px; }
+.f-hint { letter-spacing: 0.87px; line-height: 24.9px; }
+.cnbtn-t { letter-spacing: 1.04px; }
+.cn-h { letter-spacing: 0.61px; }
+.cn-x-t { letter-spacing: 0.87px; }
+.cn-l { letter-spacing: 1.04px; }
+.cn-v { letter-spacing: 0.95px; line-height: 27.4px; }
+.cn-fog { letter-spacing: 0.78px; line-height: 22.4px; }
+.cn-foot { letter-spacing: 0.78px; line-height: 22.4px; }

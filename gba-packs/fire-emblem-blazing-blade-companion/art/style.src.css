@@ -374,3 +374,54 @@ text { white-space: nowrap; }
 .mvstrip.safe { background-color: #2a6a3a; }
 .mv-t { font-size: 10ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
 .set-about { padding: 4ap 0; }
+
+/* the enemy card: over every page while the game's cursor rests on an enemy or green unit (tap to hide) */
+.foe { position: absolute; left: 4ap; top: 20ap; width: 240ap; height: 166ap; padding: 0; margin: 0; background-color: var(--win);
+  border: 2ap solid var(--cream); border-radius: 3ap; box-shadow: 0 0 0 1ap var(--win-edge); font-family: "Jersey"; }
+.foe-head { position: absolute; left: 0; top: 0; width: 236ap; height: 40ap; background-color: #3a3a9a; }
+.foe-head.enemy { background-color: #8c2a2a; }
+.foe-head.ally { background-color: #2a6a3a; }
+.foe-mug { position: absolute; left: 4ap; top: 3ap; width: 32ap; height: 32ap; background-color: #94adce; border: 1ap solid var(--cream); }
+.foe-mug-i { width: 32ap; height: 32ap; }
+.foe-side { position: absolute; left: 42ap; top: 3ap; font-family: "Silk"; font-size: 6ap; color: var(--label); }
+.foe-x { position: absolute; left: 70ap; top: 3ap; font-family: "Silk"; font-size: 5ap; color: #ffd0c0; }
+.foe-name { position: absolute; left: 42ap; top: 9ap; font-size: 14ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
+.foe-sub { position: absolute; left: 42ap; top: 25ap; font-size: 10ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
+.fgrid { position: absolute; left: 128ap; top: 2ap; width: 106ap; height: 36ap; display: grid; grid-template-columns: 35ap 35ap 35ap; }
+.fcell { width: 34ap; height: 12ap; position: relative; }
+.fc-l { position: absolute; left: 1ap; top: -1ap; font-size: 10ap; color: var(--label); text-shadow: 1ap 1ap 0 #4a4208; }
+.fc-v { position: absolute; left: 14ap; width: 19ap; top: -1ap; text-align: right; font-size: 10ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
+.frows { position: absolute; left: 4ap; top: 43ap; width: 228ap; height: 80ap; }
+.frow { width: 228ap; height: 16ap; position: relative; }
+.f-icon { position: absolute; left: 0; top: 0; width: 16ap; height: 16ap; }
+.f-name { position: absolute; left: 19ap; top: 1ap; font-size: 12ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.f-uses { position: absolute; left: 100ap; width: 32ap; top: 1ap; text-align: right; font-size: 12ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
+.f-eq { position: absolute; left: 136ap; top: 1ap; font-size: 12ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.f-tag { position: absolute; left: 150ap; top: 2ap; width: 76ap; height: 12ap; border-radius: 2ap; justify-content: center; align-items: center; }
+.f-tag.drop { background-color: #2f8a3a; border: 1ap solid var(--max); }
+.f-tag.steal { background-color: #8a6a10; border: 1ap solid var(--label); }
+.f-tag.both { background-color: #2f8a3a; border: 1ap solid var(--label); }
+.f-tag-t { font-family: "Silk"; font-size: 6ap; color: var(--white); }
+.f-empty { position: absolute; left: 20ap; top: 46ap; font-size: 12ap; color: var(--label); }
+.fline { position: absolute; left: 4ap; top: 125ap; width: 228ap; height: 12ap; flex-direction: row; align-items: center; justify-content: space-between;
+  border-top: 1ap solid var(--win-hi); padding: 0 1ap; }
+.fl-l { font-size: 10ap; color: var(--label); text-shadow: 1ap 1ap 0 #4a4208; }
+.fl-v { font-size: 10ap; color: var(--white); margin: 0 3ap 0 1ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.f-hint { position: absolute; left: 4ap; top: 142ap; width: 228ap; font-size: 10ap; color: #fff8c0; white-space: normal; line-height: 10ap; text-shadow: 1ap 1ap 0 var(--shade); }
+
+/* Status: the chapter notes */
+.st-mode { top: 157ap; }
+.cnbtn { position: absolute; left: 74ap; top: 171ap; width: 100ap; height: 16ap; padding: 0; margin: 0; background-color: var(--win);
+  border: 1ap solid var(--cream); border-radius: 3ap; justify-content: center; align-items: center; }
+.cnbtn-t { font-family: "Silk"; font-size: 6ap; color: var(--white); }
+.cnwin { position: absolute; left: 6ap; top: 6ap; width: 236ap; height: 180ap; padding: 4ap 6ap; gap: 4ap; background-color: var(--win);
+  border: 2ap solid var(--cream); border-radius: 3ap; box-shadow: 0 0 0 1ap var(--win-edge); }
+.cn-h { font-size: 14ap; color: #fff8c0; text-shadow: 1ap 1ap 0 var(--shade); }
+.cn-x { position: absolute; right: 4ap; top: 4ap; height: 14ap; padding: 0 4ap; margin: 0; background-color: #3a3a9a; border: 1ap solid var(--cream);
+  border-radius: 2ap; justify-content: center; align-items: center; }
+.cn-x-t { font-family: "Silk"; font-size: 5ap; color: var(--white); }
+.cn-row { gap: 1ap; }
+.cn-l { font-family: "Silk"; font-size: 6ap; color: var(--label); }
+.cn-v { font-size: 11ap; color: var(--white); white-space: normal; line-height: 11ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.cn-fog { font-size: 9ap; color: #ffd0c0; white-space: normal; line-height: 9ap; }
+.cn-foot { position: absolute; left: 6ap; bottom: 4ap; width: 224ap; font-size: 9ap; color: var(--num); white-space: normal; line-height: 9ap; }

@@ -18,8 +18,9 @@ Cartridges: USA (`AE7E`) and Europe (`AE7Y`), as the khumam pack. Not device-tes
 | UNIT 2/2 | Weapon levels, and every support partner: level, points to the next stop, `+N` per turn, `TALK!` when a conversation is ready. |
 | MAP | The fielded roster (tap one: the game's cursor walks to them), the chapter map with the danger zone, what the cursor's tile is worth, side counts and turn. |
 | SUPPLY | The convoy by weapon type; tap an item, then Give to the unit open on UNIT. |
-| STATUS | Chapter, objective, turn, funds, sides, the lord, play time. |
-| gear | Game changes (ask again), danger zone on/off. |
+| STATUS | Chapter, objective, turn, funds, sides, the lord, play time; CHAPTER NOTES opens what can be stolen or dropped, villages still to visit, closed chests, doors and shops on the map. |
+| enemy card | Over every page (not Settings) while the game's cursor rests on an enemy or green unit: its stats, inventory with DROPS / STEAL tags, battle numbers. Tap to hide until the cursor moves to another unit. |
+| gear | Game changes (ask again), danger zone on/off, enemy card on/off. |
 
 While you move a unit on the map, a bar at the top of every page says how many enemies could attack the tile under
 the cursor ("Eliwood: 2 enemies can attack this tile"), so you can check before choosing Wait, Attack, Talk...
@@ -57,12 +58,21 @@ unit on the companion but the cursor doesn't move.
 | Map size, unit-id rows, terrain rows | `0x0202E3D8` (u16 w, u16 h), `0x0202E3DC`, `0x0202E3E0` (row pointers) |
 | Cursor, chapter, phase, turn, weather | `0x0202BBCC`, `0x0202BC06`, `0x0202BC07`, `0x0202BC08`, `0x0202BC0D` |
 | Unit tables | player `0x0202BD50` (ids 1-62), allies `0x0202DCD0` (65-84), enemies `0x0202CEC0` (129-178), 0x48 each |
-| Unit `+0x0C` state | `0x1` hidden, `0x2` acted, `0x4` dead, `0x8` not deployed, `0x20` carried, `0x200` fogged, `0x800` ballista |
+| Unit `+0x0C` state | `0x1` hidden, `0x2` acted, `0x4` dead, `0x8` not deployed, `0x20` carried, `0x200` fogged, `0x800` ballista, `0x1000` drops its last item |
 | Support data (character `+0x2C`) | 7 partners, 7 starting points, 7 points per turn, count at `+0x15`; unit points at `+0x32` |
 | Support stops | points stop at 80 / 160 / 240 until the conversation raises them by one (C above 80, B above 160, A above 240) |
 
 These are the addresses the builder's FE7 (USA) profile uses; the khumam pack checked that the RAM layout is the
 same in the European cartridge.
+
+## Enemy card and chapter notes
+
+Drops: a unit with state `0x1000` drops its last item when defeated. Steal: a thief takes any item that isn't a weapon or a
+staff (item attributes `0x1` / `0x4`), when faster than the holder. The chapter notes count only what the live map shows:
+enemy inventories (enemies hidden by fog are left out, and the card says so), and terrain ids `0x03` village still open
+(the game changes the gate's terrain once visited), `0x21` closed chest, `0x1E` door, `0x06` armory, `0x07` vendor,
+`0x08` arena. Reinforcements, recruitment talks, secret shops and side conditions live in the chapter's event scripts and
+are not read yet.
 
 ## Game changes
 

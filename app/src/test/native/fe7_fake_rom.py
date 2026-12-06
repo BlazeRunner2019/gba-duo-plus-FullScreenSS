@@ -138,6 +138,7 @@ ITEMS_DATA = {
     0x14: ("Javelin", 1, 0x1, 20, 6, 65, 11, 0, 0x12, 1),
     0x6C: ("Vulnerary", 9, 0x0, 3, 0, 0, 0, 0, 0x00, 0),
     0x4B: ("Heal", 4, 0x4, 30, 0, 0, 0, 0, 0x11, 1),
+    0x79: ("Door Key", 9, 0x0, 1, 0, 0, 0, 0, 0x00, 0),
 }
 for iid, (name, typ, attr, uses, mt, hit, wt, crit, rng, rank) in ITEMS_DATA.items():
     a = ITEMS + iid * 0x24
