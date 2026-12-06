@@ -58,6 +58,9 @@ jobs:
       - name: GBA companion packs
         # Debug: the Compose test rule's activity comes from ui-test-manifest, a debug-only dependency.
         run: ./gradlew :app:testDebugUnitTest --tests '*GbaPacksTest'
+      - name: TEMP dump GBA pack pictures
+        if: always()
+        run: for f in app/build/gba-pack-screens/*.png; do echo "BEGIN $f"; base64 -w0 "$f"; echo; echo "END $f"; done
       - name: GBA pack pictures
         if: always()
         uses: actions/upload-artifact@v4
