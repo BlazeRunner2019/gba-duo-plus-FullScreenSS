@@ -17,6 +17,10 @@
     <string name="save_state">Save state</string>
     <string name="load_state">Load state</string>
     <string name="quit">Quit</string>
+    <string name="restart_game">Restart game</string>
+    <string name="restart_confirm_title">Restart game? Unsaved progress is lost</string>
+    <string name="restart_yes">Restart</string>
+    <string name="restart_no">Cancel</string>
     <string name="hotkey_saved">Saved to slot %d</string>
     <string name="hotkey_save_failed">Couldn\'t save to slot %d</string>
     <string name="hotkey_loaded">Loaded slot %d</string>

@@ -274,8 +274,9 @@ class EmuThread(
                 audioPaused = false
                 audioOut.resume()
             }
-            val changingState = pendingSaveState.get() != null
+            val changingState = pendingSaveState.get() != null || resetRequested
             if (changingState) { cursorNavigator?.cancel(); buttonInput.cancel(); retainedScriptSnapshot.clear() }
+            servicePendingReset()
             servicePendingStateRequest()
             val focusUnit = NativeCore.takeScriptFocusUnit()
             val buttons = NativeCore.takeScriptButtons()
@@ -662,6 +663,20 @@ class EmuThread(
         writeAccess = WriteAccess.NONE
         Log.w(TAG, "pack writes refused: could not create the safety state")
         return false
+    }
+
+    @Volatile private var resetRequested = false
+
+    /** Thread-safe: restarts the game (a soft reset, like the console's power switch) between frames. */
+    fun requestReset() {
+        resetRequested = true
+    }
+
+    private fun servicePendingReset() {
+        if (!resetRequested) return
+        resetRequested = false
+        NativeCore.reset()
+        RetroAchievements.gameReset()
     }
 
     /** Thread-safe; services the request on the emu thread between frames. */
