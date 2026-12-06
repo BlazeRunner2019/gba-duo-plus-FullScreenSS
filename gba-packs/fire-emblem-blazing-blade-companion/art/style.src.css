@@ -384,30 +384,30 @@ text { white-space: nowrap; }
 .foe-mug { position: absolute; left: 4ap; top: 3ap; width: 32ap; height: 32ap; background-color: #94adce; border: 1ap solid var(--cream); }
 .foe-mug-i { width: 32ap; height: 32ap; }
 .foe-side { position: absolute; left: 42ap; top: 3ap; font-family: "Silk"; font-size: 6ap; color: var(--label); }
-.foe-x { position: absolute; left: 70ap; top: 3ap; font-family: "Silk"; font-size: 5ap; color: #ffd0c0; }
+.foe-x { position: absolute; left: 190ap; top: 3ap; font-family: "Silk"; font-size: 5ap; color: #ffd0c0; }
 .foe-name { position: absolute; left: 42ap; top: 9ap; font-size: 14ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
 .foe-sub { position: absolute; left: 42ap; top: 25ap; font-size: 10ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
-.fgrid { position: absolute; left: 128ap; top: 2ap; width: 106ap; height: 36ap; display: grid; grid-template-columns: 35ap 35ap 35ap; }
-.fcell { width: 34ap; height: 12ap; position: relative; }
+.fgrid { position: absolute; left: 4ap; top: 42ap; width: 228ap; height: 12ap; display: grid; grid-template-columns: 25ap 25ap 25ap 25ap 25ap 25ap 25ap 25ap 25ap; }
+.fcell { width: 25ap; height: 12ap; position: relative; }
 .fc-l { position: absolute; left: 1ap; top: -1ap; font-size: 10ap; color: var(--label); text-shadow: 1ap 1ap 0 #4a4208; }
-.fc-v { position: absolute; left: 14ap; width: 19ap; top: -1ap; text-align: right; font-size: 10ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
-.frows { position: absolute; left: 4ap; top: 43ap; width: 228ap; height: 80ap; }
-.frow { width: 228ap; height: 16ap; position: relative; }
-.f-icon { position: absolute; left: 0; top: 0; width: 16ap; height: 16ap; }
-.f-name { position: absolute; left: 19ap; top: 1ap; font-size: 12ap; text-shadow: 1ap 1ap 0 var(--shade); }
-.f-uses { position: absolute; left: 100ap; width: 32ap; top: 1ap; text-align: right; font-size: 12ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
-.f-eq { position: absolute; left: 136ap; top: 1ap; font-size: 12ap; text-shadow: 1ap 1ap 0 var(--shade); }
-.f-tag { position: absolute; left: 150ap; top: 2ap; width: 76ap; height: 12ap; border-radius: 2ap; justify-content: center; align-items: center; }
+.fc-v { position: absolute; left: 12ap; width: 11ap; top: -1ap; text-align: right; font-size: 10ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
+.frows { position: absolute; left: 4ap; top: 56ap; width: 228ap; height: 70ap; }
+.frow { width: 228ap; height: 14ap; position: relative; }
+.f-icon { position: absolute; left: 0; top: -1ap; width: 16ap; height: 16ap; }
+.f-name { position: absolute; left: 19ap; top: 0; font-size: 12ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.f-uses { position: absolute; left: 100ap; width: 32ap; top: 0; text-align: right; font-size: 12ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
+.f-eq { position: absolute; left: 136ap; top: 0; font-size: 12ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.f-tag { position: absolute; left: 150ap; top: 1ap; width: 76ap; height: 12ap; border-radius: 2ap; justify-content: center; align-items: center; }
 .f-tag.drop { background-color: #2f8a3a; border: 1ap solid var(--max); }
 .f-tag.steal { background-color: #8a6a10; border: 1ap solid var(--label); }
 .f-tag.both { background-color: #2f8a3a; border: 1ap solid var(--label); }
 .f-tag-t { font-family: "Silk"; font-size: 6ap; color: var(--white); }
-.f-empty { position: absolute; left: 20ap; top: 46ap; font-size: 12ap; color: var(--label); }
-.fline { position: absolute; left: 4ap; top: 125ap; width: 228ap; height: 12ap; flex-direction: row; align-items: center; justify-content: space-between;
+.f-empty { position: absolute; left: 20ap; top: 58ap; font-size: 12ap; color: var(--label); }
+.fline { position: absolute; left: 4ap; top: 127ap; width: 228ap; height: 12ap; flex-direction: row; align-items: center; justify-content: space-between;
   border-top: 1ap solid var(--win-hi); padding: 0 1ap; }
 .fl-l { font-size: 10ap; color: var(--label); text-shadow: 1ap 1ap 0 #4a4208; }
 .fl-v { font-size: 10ap; color: var(--white); margin: 0 3ap 0 1ap; text-shadow: 1ap 1ap 0 var(--shade); }
-.f-hint { position: absolute; left: 4ap; top: 142ap; width: 228ap; font-size: 10ap; color: #fff8c0; white-space: normal; line-height: 10ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.f-hint { position: absolute; left: 4ap; top: 141ap; width: 228ap; font-size: 10ap; color: #fff8c0; white-space: normal; line-height: 10ap; text-shadow: 1ap 1ap 0 var(--shade); }
 
 /* Status: the chapter notes */
 .st-mode { top: 157ap; }
@@ -428,13 +428,17 @@ text { white-space: nowrap; }
 .cnscroll { flex: 1; overflow: auto; gap: 3ap; padding-right: 2ap; }
 .cn-sec { font-family: "Silk"; font-size: 5ap; color: #c6e7ff; margin: 2ap 0 0 0; }
 .cn-hints { gap: 2ap; }
-.cn-hint { padding: 2ap 3ap; margin: 0; background-color: #3a3a9a; border: 1ap solid var(--win-hi); border-radius: 2ap; gap: 2ap; }
+.cn-hint { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 2ap 4ap; margin: 0; background-color: #3a3a9a; border: 1ap solid var(--win-hi); border-radius: 2ap; gap: 2ap; }
 .cn-hint.open { background-color: #2a2a7a; border-color: var(--cream); }
 .cn-hint.none { background-color: #4a4aa8; border-color: #6a6ac0; }
 .cn-hl { flex-direction: row; align-items: center; gap: 4ap; }
-.cn-hl .cn-l { width: 64ap; }
-.cn-s { flex: 1; font-size: 10ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
+.cn-hl .cn-l { flex: 1; }
+.cn-s { font-size: 11ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
 .cn-hint.none .cn-s { color: #b0b0e0; }
 .cn-tap { font-family: "Silk"; font-size: 5ap; color: var(--label); }
 .cn-d { font-size: 10ap; color: #fff8c0; white-space: normal; line-height: 10ap; text-shadow: 1ap 1ap 0 var(--shade); }
 .cn-nohint { font-size: 10ap; color: #b0b0e0; }
+.foe-head { height: 38ap; }
+.fgrid { background-color: #3a3a9a; border-radius: 2ap; }
+.cn-hint .cn-s, .cn-hint .cn-d { text-align: left; }
+.setwin { overflow: auto; }

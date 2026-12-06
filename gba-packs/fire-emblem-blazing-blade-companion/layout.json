@@ -2350,11 +2350,6 @@
                   },
                   {
                    "type": "text",
-                   "class": "cn-s",
-                   "text": "{short}"
-                  },
-                  {
-                   "type": "text",
                    "class": "cn-tap",
                    "text": "SHOW",
                    "visibleIf": "$closed"
@@ -2366,6 +2361,11 @@
                    "visibleIf": "$open"
                   }
                  ]
+                },
+                {
+                 "type": "text",
+                 "class": "cn-s",
+                 "text": "{short}"
                 },
                 {
                  "type": "text",
@@ -2705,7 +2705,7 @@
                {
                 "type": "text",
                 "class": "set-c",
-                "text": "When the game's cursor rests on an enemy or green unit, shows its stats and inventory, with what drops and what can be stolen."
+                "text": "Shows the stats and items of the enemy under the game's cursor, with drops and steals."
                }
               ]
              },

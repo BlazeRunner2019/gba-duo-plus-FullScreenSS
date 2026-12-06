@@ -252,8 +252,9 @@ status = page("status", [
         box("cnscroll", [
             text("cn-sec", "HEADS UP  -  tap a line to show or hide it", visibleIf="$cn.hasHints"),
             lst("cn-hints", "$cn.hints", button("cn-hint", [{"set": {"rv": "{flip}"}}], [
-                box("cn-hl", [text("cn-l", "{label}"), text("cn-s", "{short}"),
+                box("cn-hl", [text("cn-l", "{label}"),
                               text("cn-tap", "SHOW", visibleIf="$closed"), text("cn-tap", "HIDE", visibleIf="$open")]),
+                text("cn-s", "{short}"),
                 text("cn-d", "{detail}", visibleIf="$open"),
             ], classIf={"open": "$open", "none": "$none"})),
             text("cn-nohint", "No guide notes for this chapter.", visibleIf="$cn.noHints"),
@@ -288,7 +289,7 @@ settings = page("settings", [
             text("set-v", "{mp.dangerLabel}")]),
         button("setrow", [{"set": {"foeOff": "{foeToggle}"}}], [
             box("set-text", [text("set-l", "ENEMY CARD"),
-                             text("set-c", "When the game's cursor rests on an enemy or green unit, shows its stats and inventory, with what drops and what can be stolen.")]),
+                             text("set-c", "Shows the stats and items of the enemy under the game's cursor, with drops and steals.")]),
             text("set-v", "{foeLabel}")]),
         box("set-text set-about", [text("set-l", "MOVE PREVIEW"),
                                    text("set-c", "While you move a unit, the bar at the top says how many enemies could attack the tile under the cursor.")]),

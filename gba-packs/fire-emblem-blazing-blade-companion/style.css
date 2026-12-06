@@ -384,30 +384,30 @@ text { white-space: nowrap; }
 .foe-mug { position: absolute; left: 8.672px; top: 6.504px; width: 69.376px; height: 69.376px; background-color: #94adce; border: 2.168px solid var(--cream); }
 .foe-mug-i { width: 69.376px; height: 69.376px; }
 .foe-side { position: absolute; left: 91.056px; top: 6.504px; font-family: "Silk"; font-size: 13.008px; color: var(--label); }
-.foe-x { position: absolute; left: 151.76px; top: 6.504px; font-family: "Silk"; font-size: 10.84px; color: #ffd0c0; }
+.foe-x { position: absolute; left: 411.92px; top: 6.504px; font-family: "Silk"; font-size: 10.84px; color: #ffd0c0; }
 .foe-name { position: absolute; left: 91.056px; top: 19.512px; font-size: 30.352px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
 .foe-sub { position: absolute; left: 91.056px; top: 54.2px; font-size: 21.68px; color: var(--num); text-shadow: 2.168px 2.168px 0 var(--shade); }
-.fgrid { position: absolute; left: 277.504px; top: 4.336px; width: 229.808px; height: 78.048px; display: grid; grid-template-columns: 75.88px 75.88px 75.88px; }
-.fcell { width: 73.712px; height: 26.016px; position: relative; }
+.fgrid { position: absolute; left: 8.672px; top: 91.056px; width: 494.304px; height: 26.016px; display: grid; grid-template-columns: 54.2px 54.2px 54.2px 54.2px 54.2px 54.2px 54.2px 54.2px 54.2px; }
+.fcell { width: 54.2px; height: 26.016px; position: relative; }
 .fc-l { position: absolute; left: 2.168px; top: -2.168px; font-size: 21.68px; color: var(--label); text-shadow: 2.168px 2.168px 0 #4a4208; }
-.fc-v { position: absolute; left: 30.352px; width: 41.192px; top: -2.168px; text-align: right; font-size: 21.68px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
-.frows { position: absolute; left: 8.672px; top: 93.224px; width: 494.304px; height: 173.44px; }
-.frow { width: 494.304px; height: 34.688px; position: relative; }
-.f-icon { position: absolute; left: 0; top: 0; width: 34.688px; height: 34.688px; }
-.f-name { position: absolute; left: 41.192px; top: 2.168px; font-size: 26.016px; text-shadow: 2.168px 2.168px 0 var(--shade); }
-.f-uses { position: absolute; left: 216.8px; width: 69.376px; top: 2.168px; text-align: right; font-size: 26.016px; color: var(--num); text-shadow: 2.168px 2.168px 0 var(--shade); }
-.f-eq { position: absolute; left: 294.848px; top: 2.168px; font-size: 26.016px; text-shadow: 2.168px 2.168px 0 var(--shade); }
-.f-tag { position: absolute; left: 325.2px; top: 4.336px; width: 164.768px; height: 26.016px; border-radius: 4.336px; justify-content: center; align-items: center; }
+.fc-v { position: absolute; left: 26.016px; width: 23.848px; top: -2.168px; text-align: right; font-size: 21.68px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
+.frows { position: absolute; left: 8.672px; top: 121.408px; width: 494.304px; height: 151.76px; }
+.frow { width: 494.304px; height: 30.352px; position: relative; }
+.f-icon { position: absolute; left: 0; top: -2.168px; width: 34.688px; height: 34.688px; }
+.f-name { position: absolute; left: 41.192px; top: 0; font-size: 26.016px; text-shadow: 2.168px 2.168px 0 var(--shade); }
+.f-uses { position: absolute; left: 216.8px; width: 69.376px; top: 0; text-align: right; font-size: 26.016px; color: var(--num); text-shadow: 2.168px 2.168px 0 var(--shade); }
+.f-eq { position: absolute; left: 294.848px; top: 0; font-size: 26.016px; text-shadow: 2.168px 2.168px 0 var(--shade); }
+.f-tag { position: absolute; left: 325.2px; top: 2.168px; width: 164.768px; height: 26.016px; border-radius: 4.336px; justify-content: center; align-items: center; }
 .f-tag.drop { background-color: #2f8a3a; border: 2.168px solid var(--max); }
 .f-tag.steal { background-color: #8a6a10; border: 2.168px solid var(--label); }
 .f-tag.both { background-color: #2f8a3a; border: 2.168px solid var(--label); }
 .f-tag-t { font-family: "Silk"; font-size: 13.008px; color: var(--white); }
-.f-empty { position: absolute; left: 43.36px; top: 99.728px; font-size: 26.016px; color: var(--label); }
-.fline { position: absolute; left: 8.672px; top: 271px; width: 494.304px; height: 26.016px; flex-direction: row; align-items: center; justify-content: space-between;
+.f-empty { position: absolute; left: 43.36px; top: 125.744px; font-size: 26.016px; color: var(--label); }
+.fline { position: absolute; left: 8.672px; top: 275.336px; width: 494.304px; height: 26.016px; flex-direction: row; align-items: center; justify-content: space-between;
   border-top: 2.168px solid var(--win-hi); padding: 0 2.168px; }
 .fl-l { font-size: 21.68px; color: var(--label); text-shadow: 2.168px 2.168px 0 #4a4208; }
 .fl-v { font-size: 21.68px; color: var(--white); margin: 0 6.504px 0 2.168px; text-shadow: 2.168px 2.168px 0 var(--shade); }
-.f-hint { position: absolute; left: 8.672px; top: 307.856px; width: 494.304px; font-size: 21.68px; color: #fff8c0; white-space: normal; line-height: 21.68px; text-shadow: 2.168px 2.168px 0 var(--shade); }
+.f-hint { position: absolute; left: 8.672px; top: 305.688px; width: 494.304px; font-size: 21.68px; color: #fff8c0; white-space: normal; line-height: 21.68px; text-shadow: 2.168px 2.168px 0 var(--shade); }
 
 /* Status: the chapter notes */
 .st-mode { top: 340.376px; }
@@ -428,13 +428,17 @@ text { white-space: nowrap; }
 .cnscroll { flex: 1; overflow: auto; gap: 6.504px; padding-right: 4.336px; }
 .cn-sec { font-family: "Silk"; font-size: 10.84px; color: #c6e7ff; margin: 4.336px 0 0 0; }
 .cn-hints { gap: 4.336px; }
-.cn-hint { padding: 4.336px 6.504px; margin: 0; background-color: #3a3a9a; border: 2.168px solid var(--win-hi); border-radius: 4.336px; gap: 4.336px; }
+.cn-hint { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 4.336px 8.672px; margin: 0; background-color: #3a3a9a; border: 2.168px solid var(--win-hi); border-radius: 4.336px; gap: 4.336px; }
 .cn-hint.open { background-color: #2a2a7a; border-color: var(--cream); }
 .cn-hint.none { background-color: #4a4aa8; border-color: #6a6ac0; }
 .cn-hl { flex-direction: row; align-items: center; gap: 8.672px; }
-.cn-hl .cn-l { width: 138.752px; }
-.cn-s { flex: 1; font-size: 21.68px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
+.cn-hl .cn-l { flex: 1; }
+.cn-s { font-size: 23.848px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
 .cn-hint.none .cn-s { color: #b0b0e0; }
 .cn-tap { font-family: "Silk"; font-size: 10.84px; color: var(--label); }
 .cn-d { font-size: 21.68px; color: #fff8c0; white-space: normal; line-height: 21.68px; text-shadow: 2.168px 2.168px 0 var(--shade); }
 .cn-nohint { font-size: 21.68px; color: #b0b0e0; }
+.foe-head { height: 82.384px; }
+.fgrid { background-color: #3a3a9a; border-radius: 4.336px; }
+.cn-hint .cn-s, .cn-hint .cn-d { text-align: left; }
+.setwin { overflow: auto; }
