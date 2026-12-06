@@ -79,7 +79,7 @@ class QuickMenu(
             .also { it.show() }
     }
 
-    /** Asks first, with the cursor on No, so a stray press can't throw away unsaved progress. */
+    /** Asks first, with the cursor on Cancel, so a stray press can't throw away unsaved progress. */
     private fun confirmRestart() {
         val rows = listOf<Pair<String, () -> Unit>>(
             context.getString(R.string.restart_no) to { emu.paused = false },
