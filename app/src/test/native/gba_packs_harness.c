@@ -215,6 +215,19 @@ static void reads(void) {
         "eq(r.cnOn, true, 'open'); eq(r.cn.steal, 'Vulnerary', 'steal'); eq(r.cn.drops, 'Door Key', 'drops')\n"
         "eq(r.cn.places, '1 village to visit, 1 closed chest', 'places'); eq(r.cn.hasFog, false, 'no fog')");
 
+    CHECK("{ page = 'status' }", 1, "eq(r.cn.hasHints, false, 'test map: no guide notes'); eq(r.cn.noHints, true, 'says so')");
+    // The guide's hints: Dragon's Gate. Every row starts hidden; a row's tap opens only that row, a second tap closes it.
+    poke8(CHAP + 0xE, 1);
+    CHECK("{ page = 'status', notesOn = '1' }", 1,
+        "local h = r.cn.hints; eq(r.cn.hasHints, true, 'hints'); eq(#h, 5, 'rows'); eq(h[1].label, 'REINFORCEMENTS', 'first')\n"
+        "eq(h[1].open, false, 'hidden'); eq(h[1].closed, true, 'tap to show'); eq(h[3].short, 'Two hidden on this map', 'shop short')\n"
+        "eq(h[4].none, true, 'no side chapter'); eq(h[1].flip, 'dragonsgate:10000', 'flip first'); eq(h[3].flip, 'dragonsgate:00100', 'flip third')");
+    CHECK("{ page = 'status', rv = 'dragonsgate:00100' }", 1,
+        "local h = r.cn.hints; eq(h[3].open, true, 'third open'); eq(h[1].open, false, 'first still hidden'); eq(h[2].open, false, 'second hidden')\n"
+        "eq(h[3].flip, 'dragonsgate:00000', 'tap again hides'); eq(h[1].flip, 'dragonsgate:10100', 'open another too')");
+    CHECK("{ page = 'status', rv = 'theblackshadow:11111' }", 1, "eq(r.cn.hints[1].open, false, 'another chapter: all hidden')");
+    poke8(CHAP + 0xE, 0);
+
     CHECK("{ page = 'weapons', unit = 1 }", 1,
         "local s = r.wp.sups; eq(#s, 2, 'supports'); eq(s[1].name, 'Lyn', 'partner'); eq(s[1].pts, '80/80', 'pts'); eq(s[1].ready, true, 'ready')\n"
         "eq(s[1].level, '-', 'no level yet'); eq(s[2].name, 'Kent', 'kent'); eq(s[2].level, 'C', 'C'); eq(s[2].pts, '100/160', 'kent pts')\n"

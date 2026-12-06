@@ -157,6 +157,8 @@ for iid, (name, typ, attr, uses, mt, hit, wt, crit, rng, rank) in ITEMS_DATA.ite
 # Chapter 0 (both modes' titles) and its goal.
 u16(CHAPTERS + 0x70, text("Ch. 19: Test Gate"))
 u16(CHAPTERS + 0x72, text("Ch. 19: Test Gate"))
+u16(CHAPTERS + 0x98 + 0x70, text("Chapter 19: Dragon's Gate"))      # chapter 1: one the guide hints know
+u16(CHAPTERS + 0x98 + 0x72, text("Chapter 20: Dragon's Gate"))
 u16(CHAPTERS + 0x8C, text("Seize the throne"))
 
 # The pointers the main.lua harness pokes into RAM need to know where classes and characters are.

@@ -9,6 +9,7 @@ local CODE = "AE7Y"
 local CODES = { ["AE7Y"] = true, ["AE7E"] = true }   -- both releases; RELEASES below has their ROM tables
 actions = actions or {}
 local MAP = pack.require("map")
+local HINTS = pack.require("hints")
 
 -- RAM
 local UNITS, USTRIDE, NBLUE = 0x0202BD50, 0x48, 62
@@ -492,19 +493,49 @@ local function nameList(counts, order, max)
   return table.concat(parts, ", ")
 end
 
-local function chapterNotes()
+-- The guide's hints for this chapter (hints.lua): each row's details stay hidden until tapped. ui.rv holds which are
+-- open, as "<chapter key>:<0/1 per row>", so a new chapter starts with every row hidden.
+local function chapterHints(ui, title, bosses)
+  local rows, key = HINTS.find(title, bosses)
+  local out = { hints = {}, hasHints = false, noHints = true }
+  if not rows then return out end
+  local open = ""
+  local rv = ui.rv or ""
+  if rv:sub(1, #key + 1) == key .. ":" then open = rv:sub(#key + 2) end
+  for i, r in ipairs(rows) do
+    local on = open:sub(i, i) == "1" and r.detail ~= ""
+    local bits = {}
+    for j = 1, #rows do
+      local b = open:sub(j, j) == "1"
+      if j == i then b = not b end
+      bits[j] = b and "1" or "0"
+    end
+    out.hints[i] = { label = r.label, short = r.short, detail = r.detail, open = on, closed = not on and r.detail ~= "",
+                     none = r.detail == "", flip = key .. ":" .. table.concat(bits), canTap = r.detail ~= "" }
+  end
+  out.hasHints, out.noHints = true, false
+  return out
+end
+
+local function chapterNotes(ui, title)
   local notes = { has = false, steal = "None seen", drops = "None seen", places = "", greens = "" }
   local b = MAP.board()
-  if not b then notes.places = "The notes fill in during a chapter."; return notes end
+  if not b then
+    notes.places = "The notes fill in during a chapter."
+    notes.hints, notes.hasHints, notes.noHints = {}, false, true
+    return notes
+  end
   notes.has = true
   local units = MAP.units(b)
   local steal, stealOrder, drop, dropOrder = {}, {}, {}, {}
   local greens, hidden = 0, 0
+  local bosses = {}
   for _, m in ipairs(units) do
     if m.id >= 65 and m.id < 128 then greens = greens + 1 end
     if m.id >= 128 then
       local u = readUnit(m.addr)
       if u then
+        bosses[HINTS.norm(u.name)] = true
         for i, e in ipairs(u.items) do
           local it = item(e.id)
           if u.state & DROP_FLAG ~= 0 and i == #u.items then
@@ -546,6 +577,8 @@ local function chapterNotes()
   notes.hasGreens = greens > 0
   notes.fog = hidden > 0 and "Fog hides some enemies: their items aren't counted yet." or ""
   notes.hasFog = hidden > 0
+  local h = chapterHints(ui, title, bosses)
+  notes.hints, notes.hasHints, notes.noHints = h.hints, h.hasHints, h.noHints
   return notes
 end
 
@@ -663,7 +696,7 @@ function update(ui)
   out.wp = weaponsPage(u, list)
   out.sup = supplyPage(ui, u)
   out.st = statusPage(list)
-  out.cn = chapterNotes()
+  out.cn = chapterNotes(ui, out.st.title)
   out.cnOn = ui.notesOn == "1"
 
   -- the card for the enemy under the cursor: shown while the cursor rests on it, until tapped away

@@ -2316,79 +2316,158 @@
            },
            {
             "type": "box",
-            "class": "cn-row",
+            "class": "cnscroll",
             "children": [
              {
               "type": "text",
-              "class": "cn-l",
-              "text": "CAN BE STOLEN"
+              "class": "cn-sec",
+              "text": "HEADS UP  -  tap a line to show or hide it",
+              "visibleIf": "$cn.hasHints"
+             },
+             {
+              "type": "list",
+              "class": "cn-hints",
+              "items": "$cn.hints",
+              "template": {
+               "type": "button",
+               "class": "cn-hint",
+               "onClick": [
+                {
+                 "set": {
+                  "rv": "{flip}"
+                 }
+                }
+               ],
+               "children": [
+                {
+                 "type": "box",
+                 "class": "cn-hl",
+                 "children": [
+                  {
+                   "type": "text",
+                   "class": "cn-l",
+                   "text": "{label}"
+                  },
+                  {
+                   "type": "text",
+                   "class": "cn-s",
+                   "text": "{short}"
+                  },
+                  {
+                   "type": "text",
+                   "class": "cn-tap",
+                   "text": "SHOW",
+                   "visibleIf": "$closed"
+                  },
+                  {
+                   "type": "text",
+                   "class": "cn-tap",
+                   "text": "HIDE",
+                   "visibleIf": "$open"
+                  }
+                 ]
+                },
+                {
+                 "type": "text",
+                 "class": "cn-d",
+                 "text": "{detail}",
+                 "visibleIf": "$open"
+                }
+               ],
+               "classIf": {
+                "open": "$open",
+                "none": "$none"
+               }
+              }
              },
              {
               "type": "text",
-              "class": "cn-v",
-              "text": "{cn.steal}"
+              "class": "cn-nohint",
+              "text": "No guide notes for this chapter.",
+              "visibleIf": "$cn.noHints"
+             },
+             {
+              "type": "text",
+              "class": "cn-sec",
+              "text": "ON THE MAP NOW"
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "CAN BE STOLEN"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.steal}"
+               }
+              ]
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "DROPPED ON DEFEAT"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.drops}"
+               }
+              ]
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "PLACES"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.places}"
+               }
+              ]
+             },
+             {
+              "type": "box",
+              "class": "cn-row",
+              "children": [
+               {
+                "type": "text",
+                "class": "cn-l",
+                "text": "GREEN UNITS"
+               },
+               {
+                "type": "text",
+                "class": "cn-v",
+                "text": "{cn.greens}"
+               }
+              ],
+              "visibleIf": "$cn.hasGreens"
+             },
+             {
+              "type": "text",
+              "class": "cn-fog",
+              "text": "{cn.fog}",
+              "visibleIf": "$cn.hasFog"
+             },
+             {
+              "type": "text",
+              "class": "cn-foot",
+              "text": "Hover an enemy on the map to see its whole inventory."
              }
             ]
-           },
-           {
-            "type": "box",
-            "class": "cn-row",
-            "children": [
-             {
-              "type": "text",
-              "class": "cn-l",
-              "text": "DROPPED ON DEFEAT"
-             },
-             {
-              "type": "text",
-              "class": "cn-v",
-              "text": "{cn.drops}"
-             }
-            ]
-           },
-           {
-            "type": "box",
-            "class": "cn-row",
-            "children": [
-             {
-              "type": "text",
-              "class": "cn-l",
-              "text": "ON THE MAP"
-             },
-             {
-              "type": "text",
-              "class": "cn-v",
-              "text": "{cn.places}"
-             }
-            ]
-           },
-           {
-            "type": "box",
-            "class": "cn-row",
-            "children": [
-             {
-              "type": "text",
-              "class": "cn-l",
-              "text": "GREEN UNITS"
-             },
-             {
-              "type": "text",
-              "class": "cn-v",
-              "text": "{cn.greens}"
-             }
-            ],
-            "visibleIf": "$cn.hasGreens"
-           },
-           {
-            "type": "text",
-            "class": "cn-fog",
-            "text": "{cn.fog}",
-            "visibleIf": "$cn.hasFog"
-           },
-           {
-            "type": "text",
-            "class": "cn-foot",
-            "text": "Hover an enemy on the map to see its whole inventory."
            }
           ],
           "visibleIf": "$cnOn"

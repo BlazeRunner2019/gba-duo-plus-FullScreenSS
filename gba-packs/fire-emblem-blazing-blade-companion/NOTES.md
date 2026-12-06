@@ -71,8 +71,10 @@ Drops: a unit with state `0x1000` drops its last item when defeated. Steal: a th
 staff (item attributes `0x1` / `0x4`), when faster than the holder. The chapter notes count only what the live map shows:
 enemy inventories (enemies hidden by fog are left out, and the card says so), and terrain ids `0x03` village still open
 (the game changes the gate's terrain once visited), `0x21` closed chest, `0x1E` door, `0x06` armory, `0x07` vendor,
-`0x08` arena. Reinforcements, recruitment talks, secret shops and side conditions live in the chapter's event scripts and
-are not read yet.
+`0x08` arena. Reinforcements, recruits, secret shops, side-chapter conditions and other warnings come from `hints.lua`: a hand-written
+note per chapter from the fe7.triangleattack.com chapter pages and fireemblemwiki.org's Secret Shop page (checked
+2026-12-06), found by the chapter's title (English titles only). Each row shows a spoiler-free answer; its details open
+on a tap and close on a second tap, one row at a time (`ui.rv` = `<chapter key>:<0/1 per row>`).
 
 ## Game changes
 

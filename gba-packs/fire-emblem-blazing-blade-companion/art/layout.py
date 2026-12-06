@@ -249,12 +249,22 @@ status = page("status", [
     box("cnwin", [
         text("cn-h", "Chapter notes"),
         button("cn-x", [{"set": {"notesOn": ""}}], [text("cn-x-t", "CLOSE")]),
-        box("cn-row", [text("cn-l", "CAN BE STOLEN"), text("cn-v", "{cn.steal}")]),
-        box("cn-row", [text("cn-l", "DROPPED ON DEFEAT"), text("cn-v", "{cn.drops}")]),
-        box("cn-row", [text("cn-l", "ON THE MAP"), text("cn-v", "{cn.places}")]),
-        box("cn-row", [text("cn-l", "GREEN UNITS"), text("cn-v", "{cn.greens}")], visibleIf="$cn.hasGreens"),
-        text("cn-fog", "{cn.fog}", visibleIf="$cn.hasFog"),
-        text("cn-foot", "Hover an enemy on the map to see its whole inventory."),
+        box("cnscroll", [
+            text("cn-sec", "HEADS UP  -  tap a line to show or hide it", visibleIf="$cn.hasHints"),
+            lst("cn-hints", "$cn.hints", button("cn-hint", [{"set": {"rv": "{flip}"}}], [
+                box("cn-hl", [text("cn-l", "{label}"), text("cn-s", "{short}"),
+                              text("cn-tap", "SHOW", visibleIf="$closed"), text("cn-tap", "HIDE", visibleIf="$open")]),
+                text("cn-d", "{detail}", visibleIf="$open"),
+            ], classIf={"open": "$open", "none": "$none"})),
+            text("cn-nohint", "No guide notes for this chapter.", visibleIf="$cn.noHints"),
+            text("cn-sec", "ON THE MAP NOW"),
+            box("cn-row", [text("cn-l", "CAN BE STOLEN"), text("cn-v", "{cn.steal}")]),
+            box("cn-row", [text("cn-l", "DROPPED ON DEFEAT"), text("cn-v", "{cn.drops}")]),
+            box("cn-row", [text("cn-l", "PLACES"), text("cn-v", "{cn.places}")]),
+            box("cn-row", [text("cn-l", "GREEN UNITS"), text("cn-v", "{cn.greens}")], visibleIf="$cn.hasGreens"),
+            text("cn-fog", "{cn.fog}", visibleIf="$cn.hasFog"),
+            text("cn-foot", "Hover an enemy on the map to see its whole inventory."),
+        ]),
     ], visibleIf="$cnOn"),
 ], 5)
 

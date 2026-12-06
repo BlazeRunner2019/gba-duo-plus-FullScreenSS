@@ -424,4 +424,17 @@ text { white-space: nowrap; }
 .cn-l { font-family: "Silk"; font-size: 6ap; color: var(--label); }
 .cn-v { font-size: 11ap; color: var(--white); white-space: normal; line-height: 11ap; text-shadow: 1ap 1ap 0 var(--shade); }
 .cn-fog { font-size: 9ap; color: #ffd0c0; white-space: normal; line-height: 9ap; }
-.cn-foot { position: absolute; left: 6ap; bottom: 4ap; width: 224ap; font-size: 9ap; color: var(--num); white-space: normal; line-height: 9ap; }
+.cn-foot { font-size: 9ap; color: var(--num); white-space: normal; line-height: 9ap; margin: 2ap 0 4ap 0; }
+.cnscroll { flex: 1; overflow: auto; gap: 3ap; padding-right: 2ap; }
+.cn-sec { font-family: "Silk"; font-size: 5ap; color: #c6e7ff; margin: 2ap 0 0 0; }
+.cn-hints { gap: 2ap; }
+.cn-hint { padding: 2ap 3ap; margin: 0; background-color: #3a3a9a; border: 1ap solid var(--win-hi); border-radius: 2ap; gap: 2ap; }
+.cn-hint.open { background-color: #2a2a7a; border-color: var(--cream); }
+.cn-hint.none { background-color: #4a4aa8; border-color: #6a6ac0; }
+.cn-hl { flex-direction: row; align-items: center; gap: 4ap; }
+.cn-hl .cn-l { width: 64ap; }
+.cn-s { flex: 1; font-size: 10ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
+.cn-hint.none .cn-s { color: #b0b0e0; }
+.cn-tap { font-family: "Silk"; font-size: 5ap; color: var(--label); }
+.cn-d { font-size: 10ap; color: #fff8c0; white-space: normal; line-height: 10ap; text-shadow: 1ap 1ap 0 var(--shade); }
+.cn-nohint { font-size: 10ap; color: #b0b0e0; }

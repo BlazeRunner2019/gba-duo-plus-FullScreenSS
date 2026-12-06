@@ -424,4 +424,17 @@ text { white-space: nowrap; }
 .cn-l { font-family: "Silk"; font-size: 13.008px; color: var(--label); }
 .cn-v { font-size: 23.848px; color: var(--white); white-space: normal; line-height: 23.848px; text-shadow: 2.168px 2.168px 0 var(--shade); }
 .cn-fog { font-size: 19.512px; color: #ffd0c0; white-space: normal; line-height: 19.512px; }
-.cn-foot { position: absolute; left: 13.008px; bottom: 8.672px; width: 485.632px; font-size: 19.512px; color: var(--num); white-space: normal; line-height: 19.512px; }
+.cn-foot { font-size: 19.512px; color: var(--num); white-space: normal; line-height: 19.512px; margin: 4.336px 0 8.672px 0; }
+.cnscroll { flex: 1; overflow: auto; gap: 6.504px; padding-right: 4.336px; }
+.cn-sec { font-family: "Silk"; font-size: 10.84px; color: #c6e7ff; margin: 4.336px 0 0 0; }
+.cn-hints { gap: 4.336px; }
+.cn-hint { padding: 4.336px 6.504px; margin: 0; background-color: #3a3a9a; border: 2.168px solid var(--win-hi); border-radius: 4.336px; gap: 4.336px; }
+.cn-hint.open { background-color: #2a2a7a; border-color: var(--cream); }
+.cn-hint.none { background-color: #4a4aa8; border-color: #6a6ac0; }
+.cn-hl { flex-direction: row; align-items: center; gap: 8.672px; }
+.cn-hl .cn-l { width: 138.752px; }
+.cn-s { flex: 1; font-size: 21.68px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
+.cn-hint.none .cn-s { color: #b0b0e0; }
+.cn-tap { font-family: "Silk"; font-size: 10.84px; color: var(--label); }
+.cn-d { font-size: 21.68px; color: #fff8c0; white-space: normal; line-height: 21.68px; text-shadow: 2.168px 2.168px 0 var(--shade); }
+.cn-nohint { font-size: 21.68px; color: #b0b0e0; }
