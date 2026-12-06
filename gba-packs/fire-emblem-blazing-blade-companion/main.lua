@@ -278,7 +278,8 @@ local function mapView(list, ui)
         roster[#roster + 1] = {
           id = m.id, k = u.k, name = u.name, mini = p.mini or "", hasMini = p.mini ~= nil,
           hp = m.hp .. "/" .. m.mhp, hpPct = math.floor(m.hp * 100 / math.max(1, m.mhp)) .. "%", low = m.hp * 3 <= m.mhp,
-          weapon = w and w.name or "No weapon", dangerText = dangerText(n, counting), hot = not counting and n > 0,
+          weapon = w and w.name or "No weapon", dangerText = counting and "Checking..." or n == 0 and "Safe" or (n .. " can attack"),
+          hot = not counting and n > 0,
           safe = not counting and n == 0, sel = m.id == picked, acted = m.state & 0x2 ~= 0,
         }
       end
