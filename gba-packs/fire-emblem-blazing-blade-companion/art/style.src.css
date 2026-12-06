@@ -307,18 +307,20 @@ text { white-space: nowrap; }
 .sup-hc { position: absolute; left: 180ap; top: 94ap; width: 60ap; text-align: right; font-size: 9ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
 .sup { width: 130ap; height: 11ap; opacity: 0.75; }
 .sup-a { top: -1ap; width: 12ap; height: 12ap; }
-.sup-n { left: 13ap; top: -2ap; font-size: 10ap; }
-.sup-l { left: 62ap; top: -2ap; font-size: 11ap; }
-.sup-bar { left: 72ap; top: 9ap; width: 34ap; height: 2ap; }
-.sup-p { position: absolute; left: 72ap; width: 34ap; top: -2ap; text-align: right; font-size: 8ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
-.sup-g { position: absolute; left: 108ap; width: 21ap; top: -1ap; text-align: right; font-size: 8ap; color: #c6e7ff; text-shadow: 1ap 1ap 0 var(--shade); }
-.sup-r { position: absolute; left: 106ap; width: 24ap; top: -1ap; text-align: right; font-size: 8ap; color: var(--label); text-shadow: 1ap 1ap 0 #4a4208; }
+.sup-n { left: 13ap; top: -2ap; width: 44ap; font-size: 10ap; }
+.sup-l { left: 58ap; top: -2ap; font-size: 11ap; }
+.sup-bar { left: 66ap; top: 4ap; width: 18ap; height: 3ap; }
+.sup-fill { height: 3ap; }
+.sup-p { position: absolute; left: 85ap; width: 28ap; top: -1ap; text-align: right; font-size: 8ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
+.sup-g { position: absolute; left: 113ap; width: 17ap; top: -1ap; text-align: right; font-size: 8ap; color: #c6e7ff; text-shadow: 1ap 1ap 0 var(--shade); }
+.sup-r { position: absolute; left: 85ap; width: 28ap; top: -1ap; opacity: 0; text-align: right; font-size: 8ap; color: var(--label); text-shadow: 1ap 1ap 0 #4a4208; }
 .sup.ready { opacity: 1; }
-.sup.ready .sup-g { opacity: 0; }
+.sup.ready .sup-p { opacity: 0; }
+.sup.ready .sup-r { opacity: 1; }
 .sup-none { top: 130ap; }
 
 /* Units: a red badge with the number of enemies that can reach a fielded unit */
-.ubadge { position: absolute; left: 63ap; top: 2ap; width: 12ap; height: 11ap; background-color: var(--red); border: 1ap solid #ffd0c0; border-radius: 2ap;
+.ubadge { position: absolute; left: 23ap; top: 2ap; width: 12ap; height: 11ap; background-color: var(--red); border: 1ap solid #ffd0c0; border-radius: 2ap;
   justify-content: center; align-items: center; }
 .ubadge-t { font-size: 9ap; color: var(--white); }
 
@@ -340,7 +342,7 @@ text { white-space: nowrap; }
 .m-hpbar.low .m-hpfill { background-color: #ff8c5a; }
 .m-hp { position: absolute; left: 64ap; top: 8ap; width: 25ap; text-align: right; font-size: 8ap; color: var(--num); text-shadow: 1ap 1ap 0 var(--shade); }
 .m-w { position: absolute; left: 36ap; top: 15ap; width: 53ap; font-size: 8ap; color: var(--white); text-shadow: 1ap 1ap 0 var(--shade); }
-.m-d { position: absolute; left: 36ap; top: 24ap; width: 53ap; font-size: 8ap; color: #c6e7ff; text-shadow: 1ap 1ap 0 var(--shade); }
+.m-d { position: absolute; left: 36ap; top: 24ap; width: 53ap; font-size: 9ap; color: #c6e7ff; text-shadow: 1ap 1ap 0 var(--shade); }
 .m-d.hot { color: #ffb0a0; }
 .m-d.safe { color: var(--max); }
 .m-empty { margin: 30ap 0 0 0; width: 90ap; text-align: center; font-size: 10ap; color: var(--num); white-space: normal; }

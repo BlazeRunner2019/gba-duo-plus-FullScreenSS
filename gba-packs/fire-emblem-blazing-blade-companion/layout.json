@@ -1275,14 +1275,13 @@
             },
             {
              "type": "text",
-             "class": "sup-g",
-             "text": "{growth}"
+             "class": "sup-r",
+             "text": "TALK!"
             },
             {
              "type": "text",
-             "class": "sup-r",
-             "text": "TALK!",
-             "visibleIf": "$ready"
+             "class": "sup-g",
+             "text": "{growth}"
             }
            ],
            "classIf": {

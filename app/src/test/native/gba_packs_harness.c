@@ -155,9 +155,9 @@ static void reads(void) {
     CHECK("{ page = 'map' }", 1,
         "eq(r.ready, true, 'ready'); local m = r.mp; eq(m.has, true, 'map picture'); eq(m.image:sub(1, 4), 'gfx:', 'image key')\n"
         "eq(m.fielded, '2', 'fielded'); eq(#m.roster, 2, 'roster'); eq(m.title, 'Ch. 19: Test Gate', 'title')\n"
-        "eq(m.roster[1].name, 'Eliwood', 'first'); eq(m.roster[1].dangerText, '1 enemy can attack', 'eliwood danger')\n"
+        "eq(m.roster[1].name, 'Eliwood', 'first'); eq(m.roster[1].dangerText, '1 can attack', 'eliwood danger')\n"
         "eq(m.roster[1].hot, true, 'hot'); eq(m.roster[1].weapon, 'Iron Sword', 'weapon'); eq(m.roster[1].id, 1, 'id')\n"
-        "eq(m.roster[2].name, 'Lyn', 'second'); eq(m.roster[2].dangerText, '1 enemy can attack', 'lyn danger')\n"
+        "eq(m.roster[2].name, 'Lyn', 'second'); eq(m.roster[2].dangerText, '1 can attack', 'lyn danger')\n"
         "eq(m.player, '2', 'players'); eq(m.enemy, '3', 'enemies'); eq(m.turn, '3', 'turn')\n"
         "eq(m.cursorText, 'Cursor tile: 1 enemy can attack here', 'cursor'); eq(m.dangerOn, true, 'danger on')\n"
         "eq(r.mv.on, false, 'no move preview')");

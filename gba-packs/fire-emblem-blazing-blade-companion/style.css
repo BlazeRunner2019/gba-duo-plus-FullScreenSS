@@ -122,7 +122,7 @@ text { white-space: nowrap; }
 .w-l.s { color: var(--max); }
 .wcell.none { opacity: 0.45; }
 .wline { position: absolute; left: 247.152px; top: 199.456px; width: 273.168px; height: 2.168px; background-color: var(--win-hi); }
-.suplist { position: absolute; left: 247.152px; top: 205.96px; width: 277.504px; height: 121.408px; display: grid; grid-template-columns: 138.752px 138.752px; }
+.suplist { position: absolute; left: 242.816px; top: 231.976px; width: 281.84px; height: 166.936px; }
 .sup { width: 138.752px; height: 30.352px; position: relative; opacity: 0.6; }
 .sup.got { opacity: 1; }
 .sup-a { position: absolute; left: 0; top: -2.168px; width: 34.688px; height: 34.688px; }
@@ -305,21 +305,22 @@ text { white-space: nowrap; }
 .win-tall { height: 364.224px; }
 .sup-h { position: absolute; left: 247.152px; top: 201.624px; font-size: 23.848px; color: var(--label); text-shadow: 2.168px 2.168px 0 #4a4208; }
 .sup-hc { position: absolute; left: 390.24px; top: 203.792px; width: 130.08px; text-align: right; font-size: 19.512px; color: var(--num); text-shadow: 2.168px 2.168px 0 var(--shade); }
-.suplist { left: 242.816px; top: 231.976px; width: 281.84px; height: 166.936px; display: flex; grid-template-columns: none; }
 .sup { width: 281.84px; height: 23.848px; opacity: 0.75; }
 .sup-a { top: -2.168px; width: 26.016px; height: 26.016px; }
-.sup-n { left: 28.184px; top: -4.336px; font-size: 21.68px; }
-.sup-l { left: 134.416px; top: -4.336px; font-size: 23.848px; }
-.sup-bar { left: 156.096px; top: 19.512px; width: 73.712px; height: 4.336px; }
-.sup-p { position: absolute; left: 156.096px; width: 73.712px; top: -4.336px; text-align: right; font-size: 17.344px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
-.sup-g { position: absolute; left: 234.144px; width: 45.528px; top: -2.168px; text-align: right; font-size: 17.344px; color: #c6e7ff; text-shadow: 2.168px 2.168px 0 var(--shade); }
-.sup-r { position: absolute; left: 229.808px; width: 52.032px; top: -2.168px; text-align: right; font-size: 17.344px; color: var(--label); text-shadow: 2.168px 2.168px 0 #4a4208; }
+.sup-n { left: 28.184px; top: -4.336px; width: 95.392px; font-size: 21.68px; }
+.sup-l { left: 125.744px; top: -4.336px; font-size: 23.848px; }
+.sup-bar { left: 143.088px; top: 8.672px; width: 39.024px; height: 6.504px; }
+.sup-fill { height: 6.504px; }
+.sup-p { position: absolute; left: 184.28px; width: 60.704px; top: -2.168px; text-align: right; font-size: 17.344px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
+.sup-g { position: absolute; left: 244.984px; width: 36.856px; top: -2.168px; text-align: right; font-size: 17.344px; color: #c6e7ff; text-shadow: 2.168px 2.168px 0 var(--shade); }
+.sup-r { position: absolute; left: 184.28px; width: 60.704px; top: -2.168px; opacity: 0; text-align: right; font-size: 17.344px; color: var(--label); text-shadow: 2.168px 2.168px 0 #4a4208; }
 .sup.ready { opacity: 1; }
-.sup.ready .sup-g { opacity: 0; }
+.sup.ready .sup-p { opacity: 0; }
+.sup.ready .sup-r { opacity: 1; }
 .sup-none { top: 281.84px; }
 
 /* Units: a red badge with the number of enemies that can reach a fielded unit */
-.ubadge { position: absolute; left: 136.584px; top: 4.336px; width: 26.016px; height: 23.848px; background-color: var(--red); border: 2.168px solid #ffd0c0; border-radius: 4.336px;
+.ubadge { position: absolute; left: 49.864px; top: 4.336px; width: 26.016px; height: 23.848px; background-color: var(--red); border: 2.168px solid #ffd0c0; border-radius: 4.336px;
   justify-content: center; align-items: center; }
 .ubadge-t { font-size: 19.512px; color: var(--white); }
 
@@ -341,7 +342,7 @@ text { white-space: nowrap; }
 .m-hpbar.low .m-hpfill { background-color: #ff8c5a; }
 .m-hp { position: absolute; left: 138.752px; top: 17.344px; width: 54.2px; text-align: right; font-size: 17.344px; color: var(--num); text-shadow: 2.168px 2.168px 0 var(--shade); }
 .m-w { position: absolute; left: 78.048px; top: 32.52px; width: 114.904px; font-size: 17.344px; color: var(--white); text-shadow: 2.168px 2.168px 0 var(--shade); }
-.m-d { position: absolute; left: 78.048px; top: 52.032px; width: 114.904px; font-size: 17.344px; color: #c6e7ff; text-shadow: 2.168px 2.168px 0 var(--shade); }
+.m-d { position: absolute; left: 78.048px; top: 52.032px; width: 114.904px; font-size: 19.512px; color: #c6e7ff; text-shadow: 2.168px 2.168px 0 var(--shade); }
 .m-d.hot { color: #ffb0a0; }
 .m-d.safe { color: var(--max); }
 .m-empty { margin: 65.04px 0 0 0; width: 195.12px; text-align: center; font-size: 21.68px; color: var(--num); white-space: normal; }

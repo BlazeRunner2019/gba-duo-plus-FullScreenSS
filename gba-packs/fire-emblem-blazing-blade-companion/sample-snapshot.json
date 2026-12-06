@@ -106,7 +106,7 @@
   "roster": [
    {
     "acted": true,
-    "dangerText": "1 enemy can attack",
+    "dangerText": "1 can attack",
     "hasMini": false,
     "hot": true,
     "hp": "20/30",
@@ -122,7 +122,7 @@
    },
    {
     "acted": false,
-    "dangerText": "1 enemy can attack",
+    "dangerText": "1 can attack",
     "hasMini": false,
     "hot": true,
     "hp": "21/30",
