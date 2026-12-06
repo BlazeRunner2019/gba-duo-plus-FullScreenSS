@@ -10,7 +10,7 @@ import com.khumam.gbaduo.emu.TiltShift
 import java.text.DateFormat
 import java.util.Date
 
-/** Pause-and-choose overlay: save/load state slots, fast-forward speed, shader, tilt-shift, integer scaling, quit. */
+/** Pause-and-choose overlay: save/load state slots, fast-forward speed, shader, tilt-shift, integer scaling, restart, quit. */
 class QuickMenu(
     private val context: Context,
     private val emu: EmuThread,
@@ -70,10 +70,25 @@ class QuickMenu(
                     open { externalMenuShowing = false; emu.paused = false }
                 })
             }
+            add(context.getString(R.string.restart_game) to ::confirmRestart)
             add(context.getString(R.string.quit) to onQuit)
         }
 
         dialog = PixelMenuDialog(context, context.getString(R.string.quick_menu_title), entries)
+            .apply { setOnCancelListener { emu.paused = false } }
+            .also { it.show() }
+    }
+
+    /** Asks first, with the cursor on Cancel, so a stray press can't throw away unsaved progress. */
+    private fun confirmRestart() {
+        val rows = listOf<Pair<String, () -> Unit>>(
+            context.getString(R.string.restart_no) to { emu.paused = false },
+            context.getString(R.string.restart_yes) to {
+                emu.requestReset()
+                emu.paused = false
+            },
+        )
+        dialog = PixelMenuDialog(context, context.getString(R.string.restart_confirm_title), rows)
             .apply { setOnCancelListener { emu.paused = false } }
             .also { it.show() }
     }
